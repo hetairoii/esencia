@@ -14,6 +14,23 @@ it("exige autenticación para reemplazar respuestas", async () => {
   await request(app).put(path).send({ answers: [] }).expect(401);
 });
 
+it("devuelve 404 si el usuario autenticado todavía no tiene un perfil", async () => {
+  const user = await prisma.user.create({
+    data: {
+      email: `${randomUUID()}@example.com`,
+      passwordHash: "unused",
+      birthDate: new Date("1998-05-20"),
+    },
+  });
+
+  const response = await request(app)
+    .put(path)
+    .set("Authorization", `Bearer ${signAccessToken(user.id)}`)
+    .send({ answers: [] })
+    .expect(404);
+  expect(response.body.error.code).toBe("NOT_FOUND");
+});
+
 it("reemplaza solo las respuestas del perfil autenticado y recalcula su visibilidad", async () => {
   const createUserWithProfile = () => prisma.user.create({
     data: {
@@ -57,8 +74,14 @@ it("reemplaza solo las respuestas del perfil autenticado y recalcula su visibili
   expect(three.body.answers).toMatchObject(answers);
   expect(three.body.answers[0].id).toBe(two.body.answers[0].id);
 
-  await putAnswers([{ promptId: randomUUID(), answer: "No disponible" }]).expect(400);
-  expect(await prisma.profileAnswer.count({ where: { profileId: user.profile!.id } })).toBe(3);
+  const readStoredAnswers = () => prisma.profileAnswer.findMany({
+    where: { profileId: user.profile!.id },
+    orderBy: { id: "asc" },
+  });
+  const storedBeforeInvalidRequest = await readStoredAnswers();
+  const invalid = await putAnswers([{ promptId: randomUUID(), answer: "No disponible" }]).expect(400);
+  expect(invalid.body.error.code).toBe("VALIDATION_ERROR");
+  expect(await readStoredAnswers()).toEqual(storedBeforeInvalidRequest);
 
   const reduced = await putAnswers(answers.slice(0, 2)).expect(200);
   expect(reduced.body.isDiscoverable).toBe(false);
@@ -66,5 +89,9 @@ it("reemplaza solo las respuestas del perfil autenticado y recalcula su visibili
   expect(await prisma.profileAnswer.count({ where: { profileId: user.profile!.id } })).toBe(2);
   expect(await prisma.profile.findUniqueOrThrow({ where: { userId: user.id } }))
     .toHaveProperty("isDiscoverable", false);
+
+  const cleared = await putAnswers([]).expect(200);
+  expect(cleared.body).toEqual({ answers: [], isDiscoverable: false });
+  expect(await readStoredAnswers()).toEqual([]);
   expect(await prisma.profileAnswer.findUnique({ where: { id: otherAnswer.id } })).toEqual(otherAnswer);
 });
