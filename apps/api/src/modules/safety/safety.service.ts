@@ -46,3 +46,50 @@ export async function blockUser(blockerId: string, blockedId: string): Promise<v
 export async function unblockUser(blockerId: string, blockedId: string): Promise<void> {
   await prisma.block.deleteMany({ where: { blockerId, blockedId } });
 }
+
+export interface CreatedReport {
+  id: string;
+  reporterId: string;
+  reportedId: string;
+  reason: string;
+  details: string | null;
+  createdAt: Date;
+}
+
+export async function reportUser(
+  reporterId: string,
+  reportedId: string,
+  reason: string,
+  details?: string,
+): Promise<CreatedReport> {
+  if (reporterId === reportedId) throw badRequest("No puedes reportarte a ti mismo");
+
+  const activeUsers = await prisma.user.count({
+    where: { id: { in: [reporterId, reportedId] }, deletedAt: null },
+  });
+  if (activeUsers !== 2) throw notFound("Usuario no encontrado");
+
+  try {
+    return await prisma.report.create({
+      data: {
+        reporterId,
+        reportedId,
+        reason,
+        details: details || null,
+      },
+      select: {
+        id: true,
+        reporterId: true,
+        reportedId: true,
+        reason: true,
+        details: true,
+        createdAt: true,
+      },
+    });
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2003") {
+      throw notFound("Usuario no encontrado");
+    }
+    throw err;
+  }
+}

@@ -81,3 +81,64 @@ it("rechaza identificadores inválidos, autobloqueos y usuarios inexistentes", a
   await postBlock(alice, alice).expect(400);
   await postBlock(alice, randomUUID()).expect(404);
 });
+
+const reportsPath = "/api/v1/reports";
+
+function postReport(reporterId: string, body: Record<string, unknown>) {
+  return request(app)
+    .post(reportsPath)
+    .set("Authorization", `Bearer ${signAccessToken(reporterId)}`)
+    .send(body);
+}
+
+it("exige autenticación para registrar un reporte", async () => {
+  await request(app)
+    .post(reportsPath)
+    .send({ userId: randomUUID(), reason: "spam" })
+    .expect(401);
+});
+
+it("persiste el reporte con detalle opcional y sin detalle", async () => {
+  const [alice, bob] = await Promise.all([createUser(), createUser()]);
+
+  const withDetails = await postReport(alice, {
+    userId: bob,
+    reason: "Acoso",
+    details: "Mensajes ofensivos repetidos",
+  }).expect(201);
+
+  const savedWithDetails = await prisma.report.findUnique({
+    where: { id: withDetails.body.report.id },
+    select: { reporterId: true, reportedId: true, reason: true, details: true },
+  });
+  expect(savedWithDetails).toEqual({
+    reporterId: alice,
+    reportedId: bob,
+    reason: "Acoso",
+    details: "Mensajes ofensivos repetidos",
+  });
+
+  const withoutDetails = await postReport(alice, {
+    userId: bob,
+    reason: "Perfil falso",
+  }).expect(201);
+
+  const savedWithoutDetails = await prisma.report.findUnique({
+    where: { id: withoutDetails.body.report.id },
+    select: { reporterId: true, reportedId: true, reason: true, details: true },
+  });
+  expect(savedWithoutDetails).toEqual({
+    reporterId: alice,
+    reportedId: bob,
+    reason: "Perfil falso",
+    details: null,
+  });
+});
+
+it("rechaza reportes inválidos, autoreportes y usuarios inexistentes", async () => {
+  const [alice, bob] = await Promise.all([createUser(), createUser()]);
+  await postReport(alice, { userId: "no-es-un-uuid", reason: "spam" }).expect(400);
+  await postReport(alice, { userId: bob, reason: "   " }).expect(400);
+  await postReport(alice, { userId: alice, reason: "spam" }).expect(400);
+  await postReport(alice, { userId: randomUUID(), reason: "spam" }).expect(404);
+});
