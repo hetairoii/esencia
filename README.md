@@ -1,4 +1,5 @@
 # Esencia
+[![CI](https://github.com/hetairoii/esencia/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hetairoii/esencia/actions/workflows/ci.yml)
 
 **Plataforma web de citas sin fotografías.** Esencia propone una forma distinta de conocer personas: en lugar de deslizar sobre imágenes, cada perfil se construye con una biografía extensa, respuestas a preguntas guiadas e intereses. La conexión nace de leer y conversar sobre lo que la otra persona escribió, no de su apariencia.
 
