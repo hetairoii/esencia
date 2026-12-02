@@ -1,0 +1,48 @@
+import { Prisma } from "@prisma/client";
+import { badRequest, notFound } from "../../lib/errors.js";
+import { prisma } from "../../lib/prisma.js";
+
+/** Indica si alguno de los dos usuarios ha bloqueado al otro. */
+export async function isBlocked(
+  userAId: string,
+  userBId: string,
+  db: Pick<Prisma.TransactionClient, "block"> = prisma,
+): Promise<boolean> {
+  const block = await db.block.findFirst({
+    where: {
+      OR: [
+        { blockerId: userAId, blockedId: userBId },
+        { blockerId: userBId, blockedId: userAId },
+      ],
+    },
+    select: { id: true },
+  });
+  return block !== null;
+}
+
+export async function blockUser(blockerId: string, blockedId: string): Promise<void> {
+  if (blockerId === blockedId) throw badRequest("No puedes bloquearte a ti mismo");
+
+  const activeUsers = await prisma.user.count({
+    where: { id: { in: [blockerId, blockedId] }, deletedAt: null },
+  });
+  if (activeUsers !== 2) throw notFound("Usuario no encontrado");
+
+  try {
+    // PostgreSQL omite el duplicado incluso si llegan dos solicitudes a la vez.
+    await prisma.block.createMany({
+      data: [{ blockerId, blockedId }],
+      skipDuplicates: true,
+    });
+  } catch (err) {
+    // Alguno de los usuarios pudo eliminarse después de la comprobación.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2003") {
+      throw notFound("Usuario no encontrado");
+    }
+    throw err;
+  }
+}
+
+export async function unblockUser(blockerId: string, blockedId: string): Promise<void> {
+  await prisma.block.deleteMany({ where: { blockerId, blockedId } });
+}

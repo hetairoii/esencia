@@ -12,6 +12,7 @@ import { healthRouter } from "./modules/health/health.routes.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { usersRouter } from "./modules/users/users.routes.js";
 import { promptsRouter } from "./modules/prompts/prompts.routes.js";
+import { safetyRouter } from "./modules/safety/safety.routes.js";
 
 /**
  * Configuración de Express. Separado de index.ts para poder importar `app`
@@ -42,8 +43,8 @@ export function createApp(extendRoutes?: (app: Express) => void): Express {
   app.use("/api/v1/auth", authRouter);
   app.use("/api/v1", usersRouter);
   app.use("/api/v1", promptsRouter);
-  // A medida que se implementen los siguientes módulos (prompts, safety, discovery,
-  // likes-matches, chat), sus routers se montarán aquí debajo.
+  app.use("/api/v1", safetyRouter);
+  // Los routers de discovery, likes-matches y chat se montarán aquí debajo.
 
   // Gancho para montar rutas adicionales antes del 404 (lo usan las pruebas para
   // registrar rutas protegidas de ejemplo sin tocar la aplicación real).
