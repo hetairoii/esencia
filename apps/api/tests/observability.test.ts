@@ -1,0 +1,101 @@
+import { randomUUID } from "node:crypto";
+import { Writable } from "node:stream";
+import { afterAll, beforeEach, expect, it } from "vitest";
+import request from "supertest";
+import { createApp } from "../src/app.js";
+import { createLogger } from "../src/lib/logger.js";
+import { prisma } from "../src/lib/prisma.js";
+import { signAccessToken } from "../src/modules/auth/tokens.js";
+
+let capturedLogs: string[] = [];
+
+const logStream = new Writable({
+  write(chunk, _encoding, callback) {
+    capturedLogs.push(chunk.toString());
+    callback();
+  },
+});
+
+const testLogger = createLogger(logStream);
+testLogger.level = "info";
+
+const app = createApp(undefined, testLogger);
+
+beforeEach(() => {
+  capturedLogs = [];
+});
+
+afterAll(() => prisma.$disconnect());
+
+it("correlaciona requestId y deja userId en null en peticiones sin sesión", async () => {
+  const customRequestId = `req-${randomUUID()}`;
+
+  const res = await request(app)
+    .get("/api/v1/health")
+    .set("x-request-id", customRequestId)
+    .expect(200);
+
+  expect(res.headers["x-request-id"]).toBe(customRequestId);
+
+  const parsed = capturedLogs.map((line) => JSON.parse(line) as Record<string, unknown>);
+  const entry = parsed.find((log) => log.requestId === customRequestId);
+  expect(entry).toBeDefined();
+  expect(entry?.userId).toBeNull();
+});
+
+it("correlaciona userId cuando hay sesión y no expone datos sensibles ni textos de reportes", async () => {
+  const [reporter, reported] = await Promise.all([
+    prisma.user.create({
+      data: {
+        email: `secreto-${randomUUID()}@example.com`,
+        passwordHash: "unused",
+        birthDate: new Date("1997-04-12"),
+      },
+      select: { id: true, email: true },
+    }),
+    prisma.user.create({
+      data: {
+        email: `destino-${randomUUID()}@example.com`,
+        passwordHash: "unused",
+        birthDate: new Date("1996-08-22"),
+      },
+      select: { id: true },
+    }),
+  ]);
+
+  const token = signAccessToken(reporter.id);
+  const sensitiveDetails = "Detalle privado del reporte que no debe salir en logs";
+  const sensitiveReason = "Motivo privado confidencial";
+
+  const res = await request(app)
+    .post("/api/v1/reports")
+    .set("Authorization", `Bearer ${token}`)
+    .set("Cookie", "refresh_token=cookie-super-secreta")
+    .set("X-Forwarded-For", "203.0.113.42")
+    .send({
+      userId: reported.id,
+      reason: sensitiveReason,
+      details: sensitiveDetails,
+      email: reporter.email,
+      password: "PasswordSuperSecreta123!",
+    })
+    .expect(201);
+
+  const requestId = res.headers["x-request-id"];
+  expect(typeof requestId).toBe("string");
+  expect(requestId.length).toBeGreaterThan(0);
+
+  const rawOutput = capturedLogs.join("\n");
+  expect(rawOutput).not.toContain(reporter.email);
+  expect(rawOutput).not.toContain("203.0.113.42");
+  expect(rawOutput).not.toContain("PasswordSuperSecreta123!");
+  expect(rawOutput).not.toContain(token);
+  expect(rawOutput).not.toContain("cookie-super-secreta");
+  expect(rawOutput).not.toContain(sensitiveDetails);
+  expect(rawOutput).not.toContain(sensitiveReason);
+
+  const parsed = capturedLogs.map((line) => JSON.parse(line) as Record<string, unknown>);
+  const entry = parsed.find((log) => log.requestId === requestId);
+  expect(entry).toBeDefined();
+  expect(entry?.userId).toBe(reporter.id);
+});
