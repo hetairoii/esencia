@@ -104,6 +104,19 @@ El esquema de [Prisma](apps/api/prisma/schema.prisma) define las entidades `User
 
 La API se expone bajo el prefijo `/api/v1`, con formato de error uniforme (`{ "error": { "code", "message" } }`). El contrato completo de endpoints REST y eventos de Socket.IO está en [`docs/04-api.md`](docs/04-api.md).
 
+### Módulo de seguridad (`safety`) — contrato y consumidores
+
+El módulo `safety` centraliza el bloqueo bidireccional entre usuarios y el registro de reportes bajo el prefijo `/api/v1`:
+
+- **`POST /api/v1/blocks`** *(autenticado)*: recibe `{ "userId": "<uuid>" }`, impide el autobloqueo, verifica que ambos usuarios existan y estén activos, y crea el bloqueo de forma idempotente (`204 No Content`).
+- **`DELETE /api/v1/blocks/:userId`** *(autenticado)*: elimina únicamente el bloqueo creado por el usuario autenticado hacia `:userId` (`204 No Content`), conservando bloqueos en sentido inverso.
+- **`POST /api/v1/reports`** *(autenticado)*: recibe `{ "userId": "<uuid>", "reason": "<motivo>", "details": "<opcional>" }`, valida que no sea un autobloqueo y que ambos usuarios existan y estén activos, y persiste el reporte (`201 Created`).
+- **Servicio compartido `isBlocked(userAId, userBId, db?)`**: consulta en `safety.service.ts` si existe un bloqueo en cualquiera de los dos sentidos (`A -> B` o `B -> A`).
+
+**Estado de integración en módulos consumidores:**
+- **Ya implementado:** `safety` (`POST /blocks`, `DELETE /blocks/:userId`, `POST /reports` e `isBlocked`).
+- **Pendientes de implementación (deben integrar `isBlocked` al desarrollarse):** `discovery` (excluir candidatos bloqueados en cualquier dirección), `likes-matches` (impedir likes/matches entre usuarios bloqueados) y `chat` (impedir intercambio de mensajes si existe bloqueo).
+
 ## 4. Estado actual del proyecto
 
 El proyecto se encuentra en el **Sprint 0**. La documentación de diseño está completa y existe un esqueleto ejecutable de ambas aplicaciones; las funcionalidades de negocio se implementan a partir del Sprint 1.
