@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
-import { badRequest } from "../../lib/errors.js";
+import { badRequest, notFound } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
+import { recomputeDiscoverable } from "../users/users.service.js";
 import type { ProfileAnswersInput } from "./prompts.schemas.js";
 
 export interface PromptItem {
@@ -43,6 +44,54 @@ export async function validateActivePrompts(
   if (details.length > 0) {
     throw badRequest("Hay preguntas que no están disponibles", details);
   }
+}
+
+export async function replaceProfileAnswers(userId: string, input: ProfileAnswersInput) {
+  return prisma.$transaction(async (tx) => {
+    await validateActivePrompts(input.answers, tx);
+
+    // Actualizar el perfil serializa dos reemplazos simultáneos del mismo usuario.
+    const updated = await tx.profile.updateMany({
+      where: { userId },
+      data: { updatedAt: new Date() },
+    });
+    if (updated.count === 0) throw notFound("Perfil no encontrado");
+
+    const profile = await tx.profile.findUniqueOrThrow({
+      where: { userId },
+      select: { id: true },
+    });
+    const profileId = profile.id;
+
+    await tx.profileAnswer.deleteMany({
+      where: {
+        profileId,
+        ...(input.answers.length > 0
+          ? { promptId: { notIn: input.answers.map(({ promptId }) => promptId) } }
+          : {}),
+      },
+    });
+
+    const answers = [];
+    for (const { promptId, answer } of input.answers) {
+      const saved = await tx.profileAnswer.upsert({
+        where: { profileId_promptId: { profileId, promptId } },
+        create: { profileId, promptId, answer },
+        update: { answer },
+        select: {
+          id: true,
+          promptId: true,
+          answer: true,
+          createdAt: true,
+          prompt: { select: { text: true } },
+        },
+      });
+      const { prompt, ...fields } = saved;
+      answers.push({ ...fields, promptText: prompt.text });
+    }
+
+    return { answers, isDiscoverable: await recomputeDiscoverable(userId, tx) };
+  });
 }
 
 /** Lista el catálogo completo de intereses disponibles. */
