@@ -5,8 +5,7 @@ export const promptsRouter = Router();
 
 promptsRouter.get("/prompts", async (_req: Request, res: Response, next: NextFunction) => {
   try {
-    const prompts = await listActivePrompts();
-    res.json({ prompts });
+    res.json(await listActivePrompts());
   } catch (err) {
     next(err);
   }
