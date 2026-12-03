@@ -1,8 +1,9 @@
 # Ver docs/08-convenciones.md, sección 3.
-# Reemplazar @arquitecto por el usuario de GitHub real del Arquitecto de Software
-# en cuanto el equipo confirme los roles (docs/06-equipo-roles.md).
+# Revisiones obligatorias del Arquitecto de Software / Tech Lead sobre cambios estructurales.
 
-docs/adr/                       @arquitecto
-docs/diagramas/                  @arquitecto
-apps/api/prisma/schema.prisma     @arquitecto
-docker-compose.yml                 @arquitecto
+docs/adr/                       @hetairoii
+docs/diagramas/                 @hetairoii
+apps/api/prisma/schema.prisma   @hetairoii
+docker-compose.yml              @hetairoii
+infra/                          @hetairoii
+.github/workflows/              @hetairoii
