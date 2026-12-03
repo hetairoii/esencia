@@ -43,6 +43,26 @@ it("correlaciona requestId y deja userId en null en peticiones sin sesión", asy
   expect(entry?.userId).toBeNull();
 });
 
+it("conserva método, ruta, estado y requestId sin registrar parámetros de consulta", async () => {
+  const email = "contacto.privado@example.com";
+  const marker = "valor-privado-de-prueba";
+  const response = await request(app)
+    .get("/api/v1/health")
+    .query({ email, referencia: marker })
+    .expect(200);
+
+  const entries = capturedLogs.map((line) => JSON.parse(line));
+  expect(entries).toContainEqual(expect.objectContaining({
+    requestId: response.headers["x-request-id"],
+    req: expect.objectContaining({ method: "GET", url: "/api/v1/health" }),
+    res: expect.objectContaining({ statusCode: 200 }),
+  }));
+  const output = capturedLogs.join("\n");
+  expect(output).not.toContain(email);
+  expect(output).not.toContain(encodeURIComponent(email));
+  expect(output).not.toContain(marker);
+});
+
 it("correlaciona userId cuando hay sesión y no expone datos sensibles ni textos de reportes", async () => {
   const [reporter, reported] = await Promise.all([
     prisma.user.create({

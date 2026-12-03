@@ -59,7 +59,7 @@ export function createApp(
           return {
             id: req.id,
             method: req.method,
-            url: req.url,
+            url: req.url?.split("?", 1)[0],
           };
         },
         res(res) {
