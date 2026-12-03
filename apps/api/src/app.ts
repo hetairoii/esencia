@@ -15,6 +15,7 @@ import { authRouter } from "./modules/auth/auth.routes.js";
 import { usersRouter } from "./modules/users/users.routes.js";
 import { promptsRouter } from "./modules/prompts/prompts.routes.js";
 import { safetyRouter } from "./modules/safety/safety.routes.js";
+import type { NodeClient } from "@sentry/node";
 
 /**
  * Configuración de Express. Separado de index.ts para poder importar `app`
@@ -24,6 +25,7 @@ import { safetyRouter } from "./modules/safety/safety.routes.js";
 export function createApp(
   extendRoutes?: (app: Express) => void,
   appLogger: Logger = logger,
+  sentry?: Pick<NodeClient, "captureException">,
 ): Express {
   const app = express();
 
@@ -85,6 +87,11 @@ export function createApp(
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
+    // express.json() rechaza JSON mal formado antes de llegar a las rutas.
+    if (err instanceof SyntaxError && "type" in err && err.type === "entity.parse.failed") {
+      res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "JSON inválido" } });
+      return;
+    }
     if (err instanceof AppError) {
       res.status(err.status).json({ error: { code: err.code, message: err.message, details: err.details } });
       return;
@@ -94,6 +101,7 @@ export function createApp(
       return;
     }
     appLogger.error({ err, requestId: req.id, userId: req.userId ?? null }, "Error no controlado");
+    sentry?.captureException(err, { captureContext: { tags: { requestId: String(req.id) } } });
     res.status(500).json({ error: { code: "INTERNAL_ERROR", message: "Error interno del servidor" } });
   });
 

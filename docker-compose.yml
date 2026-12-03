@@ -55,6 +55,7 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgresql://esencia:esencia_dev_password@postgres:5432/esencia?schema=public}
       DIRECT_URL: ${DIRECT_URL:-postgresql://esencia:esencia_dev_password@postgres:5432/esencia?schema=public}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      SENTRY_DSN: ${SENTRY_DSN:-}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-cambia_este_valor_en_local}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-cambia_este_otro_valor}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}

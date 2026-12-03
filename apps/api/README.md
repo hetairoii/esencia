@@ -61,6 +61,14 @@ Además de las de `.env.example`, la API lee:
 | `COOKIE_SAME_SITE` | `lax` | `SameSite` de la cookie de sesión. Basta `lax` con el proxy de Vercel; `none` solo si el frontend llama a la API en otro dominio. |
 | `CORS_ORIGIN` | `http://localhost:5173` | Orígenes permitidos (REST y Socket.IO); admite una lista separada por comas. |
 
+## Seguimiento de errores con Sentry
+
+Define `SENTRY_DSN` en el entorno de la API (en Render, en las variables del servicio)
+y reinicia el proceso para activar el envío de excepciones HTTP inesperadas. Con
+Docker Compose puedes definir la variable en el entorno o en el archivo `.env` de
+la raíz. Si se omite o queda vacía, la API funciona con sus logs habituales.
+Las respuestas de validación `400` no generan eventos en Sentry.
+
 ## Base de datos local
 
 ```bash

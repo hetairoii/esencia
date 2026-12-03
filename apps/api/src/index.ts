@@ -4,8 +4,10 @@ import { Server as SocketIOServer } from "socket.io";
 import { corsOrigins, env } from "./config/env.js";
 import { logger } from "./lib/logger.js";
 import { createApp } from "./app.js";
+import { initSentry } from "./lib/sentry.js";
 
-const app = createApp();
+const sentry = await initSentry();
+const app = createApp(undefined, logger, sentry);
 const httpServer = createServer(app);
 
 /**
@@ -25,7 +27,8 @@ httpServer.listen(env.PORT, () => {
 
 function shutdown(signal: string) {
   logger.info(`Señal ${signal} recibida, cerrando servidor...`);
-  httpServer.close(() => {
+  httpServer.close(async () => {
+    await sentry?.close(2000);
     logger.info("Servidor cerrado correctamente");
     process.exit(0);
   });
