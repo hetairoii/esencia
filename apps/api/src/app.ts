@@ -10,6 +10,7 @@ import { AppError } from "./lib/errors.js";
 import { zodDetails } from "./lib/validate.js";
 import { healthRouter } from "./modules/health/health.routes.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
+import { chatRouter } from "./modules/chat/chat.routes.js";
 
 /**
  * Configuración de Express. Separado de index.ts para poder importar `app`
@@ -38,6 +39,7 @@ export function createApp(extendRoutes?: (app: Express) => void): Express {
   // ver docs/04-api.md, sección 2.
   app.use("/api/v1", healthRouter);
   app.use("/api/v1/auth", authRouter);
+  app.use("/api/v1", chatRouter);
 
   // A medida que se implementen los módulos (docs/07-plan-trabajo.md),
   // sus routers se montan aquí, por ejemplo:
