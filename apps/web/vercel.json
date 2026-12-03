@@ -1,6 +1,7 @@
 {
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://esencia-api-3vie.onrender.com/api/:path*" },
+    { "source": "/socket.io/:path*", "destination": "https://esencia-api-3vie.onrender.com/socket.io/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
