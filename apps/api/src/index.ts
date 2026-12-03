@@ -1,35 +1,36 @@
 import "dotenv/config";
 import { createServer } from "node:http";
-import { Server as SocketIOServer } from "socket.io";
-import { corsOrigins, env } from "./config/env.js";
+import { env } from "./config/env.js";
 import { logger } from "./lib/logger.js";
+import { prisma } from "./lib/prisma.js";
+import { redis } from "./lib/redis.js";
 import { createApp } from "./app.js";
+import { createChatServer } from "./modules/chat/chat.gateway.js";
 
 const app = createApp();
 const httpServer = createServer(app);
 
 /**
  * El servidor de Socket.IO se monta sobre el mismo servidor HTTP que Express
- * (mismo puerto, mismo contenedor) — ver docs/02-arquitectura.md, sección 2.
- * La configuración completa de namespaces, autenticación por JWT en el
- * handshake y el adaptador de Redis se añade en el Sprint 3 al implementar
- * el módulo `chat` (ver docs/07-plan-trabajo.md y ADR-0005).
+ * (mismo puerto, mismo contenedor) con el namespace `/chat`, autenticación por
+ * JWT en el handshake y adaptador de Redis para escalado horizontal (ADR-0005).
  */
-export const io = new SocketIOServer(httpServer, {
-  cors: { origin: corsOrigins, credentials: true },
-});
+const chatServer = await createChatServer(httpServer);
+export const io = chatServer.io;
 
 httpServer.listen(env.PORT, () => {
   logger.info(`🚀 API de Esencia escuchando en el puerto ${env.PORT} (${env.NODE_ENV})`);
 });
 
-function shutdown(signal: string) {
+async function shutdown(signal: string) {
   logger.info(`Señal ${signal} recibida, cerrando servidor...`);
+  await chatServer.close();
+  await Promise.allSettled([prisma.$disconnect(), redis.quit()]);
   httpServer.close(() => {
     logger.info("Servidor cerrado correctamente");
     process.exit(0);
   });
 }
 
-process.on("SIGTERM", () => shutdown("SIGTERM"));
-process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => void shutdown("SIGTERM"));
+process.on("SIGINT", () => void shutdown("SIGINT"));
