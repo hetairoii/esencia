@@ -1,0 +1,256 @@
+import { createServer, type Server as HttpServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { io as ioClient, type Socket as ClientSocket } from "socket.io-client";
+import request from "supertest";
+import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createApp } from "../src/app.js";
+import { prisma } from "../src/lib/prisma.js";
+import { redis } from "../src/lib/redis.js";
+import { createChatServer, type ChatServerHandle } from "../src/modules/chat/chat.gateway.js";
+
+const app = createApp();
+
+interface TestUser {
+  id: string;
+  email: string;
+  accessToken: string;
+}
+
+async function registerUser(email: string): Promise<TestUser> {
+  const res = await request(app).post("/api/v1/auth/register").send({
+    email,
+    password: "clave1234",
+    birthDate: "1997-04-10",
+  });
+  expect(res.status).toBe(201);
+  return {
+    id: res.body.user.id as string,
+    email,
+    accessToken: res.body.accessToken as string,
+  };
+}
+
+async function createMatch(userAId: string, userBId: string): Promise<string> {
+  const [first, second] = userAId < userBId ? [userAId, userBId] : [userBId, userAId];
+  const match = await prisma.match.create({
+    data: { userAId: first, userBId: second },
+  });
+  return match.id;
+}
+
+function connectChatSocket(baseUrl: string, token?: string): Promise<ClientSocket> {
+  return new Promise((resolve, reject) => {
+    const socket = ioClient(`${baseUrl}/chat`, {
+      auth: token ? { token } : undefined,
+      transports: ["websocket"],
+      reconnection: false,
+    });
+    socket.once("connect", () => resolve(socket));
+    socket.once("connect_error", (err) => {
+      socket.close();
+      reject(err);
+    });
+  });
+}
+
+function waitForEvent<T>(socket: ClientSocket, event: string, timeoutMs = 4000): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`Timeout esperando evento ${event}`)), timeoutMs);
+    socket.once(event, (payload: T) => {
+      clearTimeout(timer);
+      resolve(payload);
+    });
+  });
+}
+
+describe("Módulo chat (Socket.IO /chat + Redis adapter + POST read)", () => {
+  let httpServer: HttpServer;
+  let chatHandle: ChatServerHandle;
+  let baseUrl: string;
+  const openSockets: ClientSocket[] = [];
+
+  beforeEach(async () => {
+    await prisma.$executeRawUnsafe('TRUNCATE TABLE "users" CASCADE');
+    const keys = await redis.keys("rl:chat:msg:*");
+    if (keys.length > 0) await redis.del(...keys);
+
+    httpServer = createServer(app);
+    chatHandle = await createChatServer(httpServer, { enableRateLimitInTests: true });
+    await new Promise<void>((resolve) => httpServer.listen(0, "127.0.0.1", resolve));
+    const port = (httpServer.address() as AddressInfo).port;
+    baseUrl = `http://127.0.0.1:${port}`;
+  });
+
+  afterEach(async () => {
+    for (const socket of openSockets.splice(0)) {
+      socket.close();
+    }
+    await chatHandle.close();
+    await new Promise<void>((resolve) => httpServer.close(() => resolve()));
+  });
+
+  afterAll(async () => {
+    await prisma.$disconnect();
+    await redis.quit().catch(() => undefined);
+  });
+
+  it("conecta el adaptador de Redis en Socket.IO y rechaza handshakes sin JWT válido", async () => {
+    expect(chatHandle.redisAdapterEnabled).toBe(true);
+
+    await expect(connectChatSocket(baseUrl)).rejects.toThrow();
+    await expect(connectChatSocket(baseUrl, "token-invalido")).rejects.toThrow();
+
+    const user = await registerUser("eliminada@example.com");
+    await prisma.user.update({ where: { id: user.id }, data: { deletedAt: new Date() } });
+    await expect(connectChatSocket(baseUrl, user.accessToken)).rejects.toThrow();
+  });
+
+  it("entrega mensajes en tiempo real, persiste en BD, notifica presencia y marca leído", async () => {
+    const alice = await registerUser("alice@example.com");
+    const bob = await registerUser("bob@example.com");
+    const matchId = await createMatch(alice.id, bob.id);
+
+    const aliceSocket = await connectChatSocket(baseUrl, alice.accessToken);
+    openSockets.push(aliceSocket);
+
+    const bobOnlinePromise = waitForEvent<{ userId: string; online: boolean }>(aliceSocket, "presence:update");
+    const bobSocket = await connectChatSocket(baseUrl, bob.accessToken);
+    openSockets.push(bobSocket);
+
+    const bobOnline = await bobOnlinePromise;
+    expect(bobOnline).toEqual({ userId: bob.id, online: true });
+
+    const bobNewMsgPromise = waitForEvent<{
+      id: string;
+      matchId: string;
+      senderId: string;
+      body: string;
+      createdAt: string;
+    }>(bobSocket, "message:new");
+
+    const ack = await new Promise<{ ok: boolean; data?: { id: string } }>((resolve) => {
+      aliceSocket.emit("message:send", { matchId, body: "Hola Bob, me encantó tu respuesta" }, resolve);
+    });
+    expect(ack.ok).toBe(true);
+
+    const received = await bobNewMsgPromise;
+    expect(received).toMatchObject({
+      matchId,
+      senderId: alice.id,
+      body: "Hola Bob, me encantó tu respuesta",
+    });
+
+    const inDb = await prisma.message.findUniqueOrThrow({ where: { id: received.id } });
+    expect(inDb.readAt).toBeNull();
+
+    const aliceReadPromise = waitForEvent<{ matchId: string; readerId: string; readAt: string }>(
+      aliceSocket,
+      "message:read",
+    );
+    bobSocket.emit("message:read", { matchId });
+    const readEvt = await aliceReadPromise;
+    expect(readEvt.matchId).toBe(matchId);
+    expect(readEvt.readerId).toBe(bob.id);
+
+    const afterRead = await prisma.message.findUniqueOrThrow({ where: { id: received.id } });
+    expect(afterRead.readAt).not.toBeNull();
+
+    const bobOfflinePromise = waitForEvent<{ userId: string; online: boolean }>(aliceSocket, "presence:update");
+    bobSocket.close();
+    const bobOffline = await bobOfflinePromise;
+    expect(bobOffline).toEqual({ userId: bob.id, online: false });
+  });
+
+  it("impide enviar mensajes a matches ajenos, usuarios bloqueados o con payload inválido", async () => {
+    const alice = await registerUser("alice2@example.com");
+    const bob = await registerUser("bob2@example.com");
+    const charlie = await registerUser("charlie@example.com");
+    const matchId = await createMatch(alice.id, bob.id);
+
+    const aliceSocket = await connectChatSocket(baseUrl, alice.accessToken);
+    const charlieSocket = await connectChatSocket(baseUrl, charlie.accessToken);
+    openSockets.push(aliceSocket, charlieSocket);
+
+    const intruderErrPromise = waitForEvent<{ code: string }>(charlieSocket, "error");
+    charlieSocket.emit("message:send", { matchId, body: "Intruso" });
+    expect((await intruderErrPromise).code).toBe("FORBIDDEN");
+
+    const invalidErrPromise = waitForEvent<{ code: string }>(aliceSocket, "error");
+    aliceSocket.emit("message:send", { matchId, body: "   " });
+    expect((await invalidErrPromise).code).toBe("VALIDATION_ERROR");
+
+    await prisma.block.create({ data: { blockerId: bob.id, blockedId: alice.id } });
+    const blockedErrPromise = waitForEvent<{ code: string }>(aliceSocket, "error");
+    aliceSocket.emit("message:send", { matchId, body: "Hola?" });
+    expect((await blockedErrPromise).code).toBe("FORBIDDEN");
+  });
+
+  it("marca mensajes como leídos vía POST /matches/:matchId/messages/read y emite por socket", async () => {
+    const alice = await registerUser("alice3@example.com");
+    const bob = await registerUser("bob3@example.com");
+    const matchId = await createMatch(alice.id, bob.id);
+
+    await prisma.message.create({
+      data: { matchId, senderId: alice.id, body: "Mensaje sin leer" },
+    });
+
+    const aliceSocket = await connectChatSocket(baseUrl, alice.accessToken);
+    openSockets.push(aliceSocket);
+
+    const readEventPromise = waitForEvent<{ matchId: string; readerId: string }>(aliceSocket, "message:read");
+
+    const res = await request(app)
+      .post(`/api/v1/matches/${matchId}/messages/read`)
+      .set("Authorization", `Bearer ${bob.accessToken}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.updatedCount).toBe(1);
+    expect(await readEventPromise).toMatchObject({ matchId, readerId: bob.id });
+  });
+
+  it("aplica rate limit de 30 mensajes por minuto por usuario en message:send", async () => {
+    const alice = await registerUser("alice4@example.com");
+    const bob = await registerUser("bob4@example.com");
+    const matchId = await createMatch(alice.id, bob.id);
+
+    const aliceSocket = await connectChatSocket(baseUrl, alice.accessToken);
+    openSockets.push(aliceSocket);
+
+    for (let i = 1; i <= 30; i += 1) {
+      const ack = await new Promise<{ ok: boolean }>((resolve) => {
+        aliceSocket.emit("message:send", { matchId, body: `msg ${i}` }, resolve);
+      });
+      expect(ack.ok).toBe(true);
+    }
+
+    const rateErrPromise = waitForEvent<{ code: string }>(aliceSocket, "error");
+    aliceSocket.emit("message:send", { matchId, body: "msg 31" });
+    expect((await rateErrPromise).code).toBe("RATE_LIMITED");
+  }, 15_000);
+
+  it("opera en instancia única cuando el adaptador de Redis está deshabilitado o degrada", async () => {
+    const localServer = createServer(app);
+    const localChat = await createChatServer(localServer, { attachRedisAdapter: false });
+    await new Promise<void>((resolve) => localServer.listen(0, "127.0.0.1", resolve));
+    const localPort = (localServer.address() as AddressInfo).port;
+    const localUrl = `http://127.0.0.1:${localPort}`;
+
+    try {
+      expect(localChat.redisAdapterEnabled).toBe(false);
+      const alice = await registerUser("alice5@example.com");
+      const bob = await registerUser("bob5@example.com");
+      const matchId = await createMatch(alice.id, bob.id);
+
+      const sAlice = await connectChatSocket(localUrl, alice.accessToken);
+      const sBob = await connectChatSocket(localUrl, bob.accessToken);
+      openSockets.push(sAlice, sBob);
+
+      const msgPromise = waitForEvent<{ body: string }>(sBob, "message:new");
+      sAlice.emit("message:send", { matchId, body: "Mensaje sin Redis adapter" });
+      expect((await msgPromise).body).toBe("Mensaje sin Redis adapter");
+    } finally {
+      await localChat.close();
+      await new Promise<void>((resolve) => localServer.close(() => resolve()));
+    }
+  });
+});
