@@ -40,13 +40,13 @@ src/
 │   └── redis.ts         Cliente de Redis (ioredis, singleton)
 └── modules/
     ├── health/          Implementado: GET /health y GET /ready
-    ├── auth/            Sprint 1
-    ├── users/           Sprint 1
-    ├── prompts/         Sprint 1
-    ├── discovery/       Sprint 2
-    ├── likes-matches/   Sprint 2
-    ├── chat/            Sprint 3
-    └── safety/          Sprint 4
+    ├── auth/            Implementado: registro, login, refresh rotativo y logout
+    ├── users/           Pendiente (Sprint 1–2)
+    ├── prompts/         Pendiente (Sprint 1–2)
+    ├── discovery/       Pendiente (Sprint 2); helper cache-aside en src/lib/cache.ts
+    ├── likes-matches/   Pendiente (Sprint 2); likesLimiter en src/lib/rate-limit.ts
+    ├── chat/            Implementado: Socket.IO /chat + Redis adapter + POST /matches/:matchId/messages/read (GET historial pendiente)
+    └── safety/          Pendiente (Sprint 4)
 ```
 
 Cada módulo pendiente de implementación incluye un `README.md` con su responsabilidad. El sprint de implementación de cada uno está en [`docs/07-plan-trabajo.md`](../../docs/07-plan-trabajo.md).
