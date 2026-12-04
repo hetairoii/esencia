@@ -12,7 +12,13 @@ promptsRouter.put(
   validateBody(profileAnswersSchema),
   async (req, res, next) => {
     try {
-      res.json(await replaceProfileAnswers(req.userId!, req.body as ProfileAnswersInput));
+      const userId = req.userId!;
+      const result = await replaceProfileAnswers(userId, req.body as ProfileAnswersInput);
+      req.log.info(
+        { event: "profile.answers.saved", requestId: req.id, userId },
+        "Respuestas del perfil guardadas",
+      );
+      res.json(result);
     } catch (err) {
       next(err);
     }

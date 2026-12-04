@@ -27,6 +27,36 @@ beforeEach(() => {
 
 afterAll(() => prisma.$disconnect());
 
+it("registra solo el guardado confirmado y omite el texto de las respuestas", async () => {
+  const user = await prisma.user.create({
+    data: {
+      email: `${randomUUID()}@example.com`,
+      passwordHash: "unused",
+      birthDate: new Date("1998-05-20"),
+      profile: { create: {
+        alias: "Ana", city: "Caracas", gender: "mujer", lookingForGender: "todos",
+        relationshipType: "amistad", bio: "Perfil de prueba",
+      } },
+    },
+  });
+  const prompt = await prisma.prompt.create({ data: { text: "Pregunta de prueba" } });
+  const answer = "Respuesta privada para la prueba de logs";
+  const save = (promptId: string) => request(app)
+    .put("/api/v1/users/me/profile/answers")
+    .set("Authorization", `Bearer ${signAccessToken(user.id)}`)
+    .send({ answers: [{ promptId, answer }] });
+
+  const saved = await save(prompt.id).expect(200);
+  await save(randomUUID()).expect(400);
+
+  const events = capturedLogs.map((line) => JSON.parse(line))
+    .filter((entry) => entry.event === "profile.answers.saved");
+  expect(events).toEqual([expect.objectContaining({
+    userId: user.id, requestId: saved.headers["x-request-id"],
+  })]);
+  expect(capturedLogs.join("\n")).not.toContain(answer);
+});
+
 it("correlaciona requestId y deja userId en null en peticiones sin sesión", async () => {
   const customRequestId = `req-${randomUUID()}`;
 
