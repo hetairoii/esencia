@@ -16,6 +16,7 @@ import { usersRouter } from "./modules/users/users.routes.js";
 import { promptsRouter } from "./modules/prompts/prompts.routes.js";
 import { safetyRouter } from "./modules/safety/safety.routes.js";
 import type { NodeClient } from "@sentry/node";
+import { discoveryRouter } from "./modules/discovery/discovery.routes.js";
 
 /**
  * Configuración de Express. Separado de index.ts para poder importar `app`
@@ -78,7 +79,7 @@ export function createApp(
   app.use("/api/v1", usersRouter);
   app.use("/api/v1", promptsRouter);
   app.use("/api/v1", safetyRouter);
-
+  app.use("/api/v1", discoveryRouter);
   extendRoutes?.(app);
 
   app.use((_req: Request, res: Response) => {

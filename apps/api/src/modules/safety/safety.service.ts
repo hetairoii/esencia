@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { badRequest, notFound } from "../../lib/errors.js";
 import { prisma } from "../../lib/prisma.js";
+import { invalidateDiscoveryCache } from "../discovery/discovery.service.js";
 
 /** Indica si alguno de los dos usuarios ha bloqueado al otro. */
 export async function isBlocked(
@@ -41,10 +42,12 @@ export async function blockUser(blockerId: string, blockedId: string): Promise<v
     }
     throw err;
   }
+  await invalidateDiscoveryCache(blockerId, blockedId);
 }
 
 export async function unblockUser(blockerId: string, blockedId: string): Promise<void> {
   await prisma.block.deleteMany({ where: { blockerId, blockedId } });
+  await invalidateDiscoveryCache(blockerId, blockedId);
 }
 
 export interface CreatedReport {

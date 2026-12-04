@@ -9,7 +9,5 @@ export async function initSentry(dsn = env.SENTRY_DSN) {
     environment: env.NODE_ENV,
     // Solo se envían las excepciones capturadas por el manejador HTTP central.
     defaultIntegrations: false,
-    skipOpenTelemetrySetup: true,
-    sendDefaultPii: false,
   });
 }
