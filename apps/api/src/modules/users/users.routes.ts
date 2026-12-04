@@ -5,6 +5,7 @@ import {
   upsertProfileSchema,
 } from "./users.schemas.js";
 import {
+  deleteMyAccount,
   getMe,
   listInterests,
   upsertMyPreferences,
@@ -20,6 +21,19 @@ usersRouter.get(
     try {
       const me = await getMe(req.userId!);
       res.status(200).json(me);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+usersRouter.delete(
+  "/users/me",
+  requireAuth,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      await deleteMyAccount(req.userId!);
+      res.status(204).send();
     } catch (err) {
       next(err);
     }

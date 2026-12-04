@@ -1,7 +1,7 @@
-import { forbidden, notFound } from "../../lib/errors.js";
+import { badRequest, forbidden, notFound } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
 import { prisma } from "../../lib/prisma.js";
-import type { SendMessageInput } from "./chat.schemas.js";
+import type { ListMessagesQueryInput, SendMessageInput } from "./chat.schemas.js";
 
 export interface MatchPeer {
   matchId: string;
@@ -14,6 +14,15 @@ export interface ChatMessagePayload {
   senderId: string;
   body: string;
   createdAt: string;
+}
+
+export interface ChatMessageHistoryItem extends ChatMessagePayload {
+  readAt: string | null;
+}
+
+export interface ListMessagesResult {
+  messages: ChatMessageHistoryItem[];
+  nextCursor: string | null;
 }
 
 export interface SendMessageResult {
@@ -83,6 +92,61 @@ export async function listUserMatchPeers(userId: string): Promise<MatchPeer[]> {
       peerUserId: m.userAId === userId ? m.userBId : m.userAId,
     }))
     .filter((item) => !blockedIds.has(item.peerUserId));
+}
+
+/** Lista el historial de mensajes de un match paginado por cursor (más recientes primero). */
+export async function listMatchMessages(
+  userId: string,
+  matchId: string,
+  query: ListMessagesQueryInput,
+): Promise<ListMessagesResult> {
+  await getMatchForParticipant(matchId, userId);
+
+  if (query.cursor) {
+    const anchor = await prisma.message.findFirst({
+      where: { id: query.cursor, matchId },
+      select: { id: true },
+    });
+    if (!anchor) {
+      throw badRequest("El cursor indicado no pertenece a esta conversación");
+    }
+  }
+
+  const rows = await prisma.message.findMany({
+    where: { matchId },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: query.limit + 1,
+    ...(query.cursor
+      ? {
+          cursor: { id: query.cursor },
+          skip: 1,
+        }
+      : {}),
+    select: {
+      id: true,
+      matchId: true,
+      senderId: true,
+      body: true,
+      createdAt: true,
+      readAt: true,
+    },
+  });
+
+  const hasMore = rows.length > query.limit;
+  const page = hasMore ? rows.slice(0, query.limit) : rows;
+  const nextCursor = hasMore ? page[page.length - 1]!.id : null;
+
+  return {
+    messages: page.map((m) => ({
+      id: m.id,
+      matchId: m.matchId,
+      senderId: m.senderId,
+      body: m.body,
+      createdAt: m.createdAt.toISOString(),
+      readAt: m.readAt ? m.readAt.toISOString() : null,
+    })),
+    nextCursor,
+  };
 }
 
 /** Persiste un mensaje de texto tras validar pertenencia al match y ausencia de bloqueo. */

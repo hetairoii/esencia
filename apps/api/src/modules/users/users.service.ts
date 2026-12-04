@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
-import { prisma } from "../../lib/prisma.js";
+import { invalidateFeedCache } from "../../lib/cache.js";
 import { AppError } from "../../lib/errors.js";
+import { prisma } from "../../lib/prisma.js";
 import {
   MIN_DISCOVERABLE_ANSWERS,
   MIN_DISCOVERABLE_BIO_LENGTH,
@@ -50,6 +51,7 @@ function formatProfile(profile: ProfileWithRelations) {
     })),
   };
 }
+
 export async function recomputeDiscoverable(
   userId: string,
   db: DbClient = prisma,
@@ -131,7 +133,15 @@ export async function getMe(userId: string) {
 export async function upsertMyProfile(userId: string, input: UpsertProfileInput) {
   const { interestIds, ...profileFields } = input;
 
-  return prisma.$transaction(async (tx) => {
+  const formatted = await prisma.$transaction(async (tx) => {
+    const activeUser = await tx.user.findFirst({
+      where: { id: userId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!activeUser) {
+      throw new AppError(404, "NOT_FOUND", "Usuario no encontrado");
+    }
+
     const profile = await tx.profile.upsert({
       where: { userId },
       create: {
@@ -182,13 +192,24 @@ export async function upsertMyProfile(userId: string, input: UpsertProfileInput)
 
     return formatProfile(updated);
   });
+
+  await invalidateFeedCache(userId);
+  return formatted;
 }
 
 export async function upsertMyPreferences(
   userId: string,
   input: UpsertPreferencesInput,
 ) {
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
+    const activeUser = await tx.user.findFirst({
+      where: { id: userId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!activeUser) {
+      throw new AppError(404, "NOT_FOUND", "Usuario no encontrado");
+    }
+
     const preference = await tx.preference.upsert({
       where: { userId },
       create: {
@@ -209,6 +230,44 @@ export async function upsertMyPreferences(
 
     return { preference, isDiscoverable };
   });
+
+  await invalidateFeedCache(userId);
+  return result;
+}
+
+export async function deleteMyAccount(userId: string): Promise<void> {
+  const now = new Date();
+  const anonymizedEmail = `deleted+${userId}@deleted.invalid`;
+
+  await prisma.$transaction(async (tx) => {
+    const user = await tx.user.findFirst({
+      where: { id: userId, deletedAt: null },
+      select: { id: true },
+    });
+
+    if (!user) {
+      throw new AppError(404, "NOT_FOUND", "Usuario no encontrado");
+    }
+
+    await tx.profile.deleteMany({
+      where: { userId },
+    });
+
+    await tx.user.update({
+      where: { id: userId },
+      data: {
+        deletedAt: now,
+        email: anonymizedEmail,
+      },
+    });
+
+    await tx.refreshToken.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: now },
+    });
+  });
+
+  await invalidateFeedCache(userId);
 }
 
 export async function listInterests() {

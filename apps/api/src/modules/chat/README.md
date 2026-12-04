@@ -1,9 +1,8 @@
 # Módulo `chat`
 
-**Responsabilidad:** mensajería en tiempo real mediante Socket.IO (namespace `/chat`) entre usuarios con match y marcado de mensajes como leídos. Utiliza `@socket.io/redis-adapter` sobre Redis (Upstash) para sincronizar eventos entre réplicas del backend, con degradación automática a instancia única si Redis no está disponible.
+**Responsabilidad:** mensajería en tiempo real mediante Socket.IO (namespace `/chat`), historial paginado de mensajes por cursor y marcado de mensajes como leídos. Utiliza `@socket.io/redis-adapter` sobre Redis (Upstash) para sincronizar eventos entre réplicas del backend, con degradación automática a instancia única si Redis no está disponible.
 
-**Implementado (Fase 3):** Socket.IO `/chat` + adaptador Redis + `POST /api/v1/matches/:matchId/messages/read`.
-**Pendiente (Andrea Mendoza):** `GET /api/v1/matches/:matchId/messages?cursor=` (historial paginado de mensajes).
+**Implementado (Fase 3):** Socket.IO `/chat` + adaptador Redis + `GET /api/v1/matches/:matchId/messages` + `POST /api/v1/matches/:matchId/messages/read`.
 
 **Referencias:** [`docs/04-api.md`](../../../../../docs/04-api.md#8-chat-chat--cu-10) · [DIA-12](../../../../../docs/diagramas/DIA-12-secuencia-mensaje.md) · [ADR-0005](../../../../../docs/adr/0005-socket-io-tiempo-real.md)
 
@@ -33,8 +32,9 @@ const socket = io(`${wsBaseUrl}/chat`, {
 | `presence:update` | servidor → pares | `{ userId, online }` | Notifica conexión/desconexión a los matches activos sin bloqueo |
 | `error` | servidor → cliente | `{ code, message }` | Error estándar (`VALIDATION_ERROR`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `RATE_LIMITED`, `INTERNAL_ERROR`) |
 
-## Endpoint HTTP
+## Endpoints HTTP
 
 | Método | Ruta | Auth | Descripción |
 |---|---|---|---|
-| `POST` | `/api/v1/matches/:matchId/messages/read` | Sí (`requireAuth`) | Marca como leídos los mensajes recibidos del match (`200 { matchId, updatedCount, readAt }`) y emite `message:read` por Socket.IO si el par está conectado |
+| `GET` | `/api/v1/matches/:matchId/messages?cursor=&limit=` | Sí (`requireAuth`) | Devuelve el historial paginado de mensajes (`200 { messages, nextCursor }`) ordenados de más reciente a más antiguo (`limit` por defecto `30`, máximo `100`). Verifica pertenencia al match (`403`) y validez del `cursor` (`400`). |
+| `POST` | `/api/v1/matches/:matchId/messages/read` | Sí (`requireAuth`) | Marca como leídos los mensajes recibidos del match (`200 { matchId, updatedCount, readAt }`) y emite `message:read` por Socket.IO si el par está conectado. |

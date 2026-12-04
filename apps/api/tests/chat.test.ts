@@ -253,4 +253,80 @@ describe("Módulo chat (Socket.IO /chat + Redis adapter + POST read)", () => {
       await new Promise<void>((resolve) => localServer.close(() => resolve()));
     }
   });
+  it("lista el historial paginado por cursor con GET /matches/:matchId/messages", async () => {
+    const alice = await registerUser("alice6@example.com");
+    const bob = await registerUser("bob6@example.com");
+    const matchId = await createMatch(alice.id, bob.id);
+
+    const t0 = Date.now();
+    const createdIds: string[] = [];
+    for (let i = 1; i <= 5; i += 1) {
+      const msg = await prisma.message.create({
+        data: {
+          matchId,
+          senderId: i % 2 === 1 ? alice.id : bob.id,
+          body: `Mensaje ${i}`,
+          createdAt: new Date(t0 + i * 1000),
+        },
+      });
+      createdIds.push(msg.id);
+    }
+
+    // Primera página (limit=2 -> Mensaje 5, Mensaje 4)
+    const page1 = await request(app)
+      .get(`/api/v1/matches/${matchId}/messages?limit=2`)
+      .set("Authorization", `Bearer ${alice.accessToken}`)
+      .expect(200);
+
+    expect(page1.body.messages.map((m: { body: string }) => m.body)).toEqual([
+      "Mensaje 5",
+      "Mensaje 4",
+    ]);
+    expect(page1.body.nextCursor).toBe(createdIds[3]);
+
+    // Segunda página usando nextCursor (Mensaje 3, Mensaje 2)
+    const page2 = await request(app)
+      .get(`/api/v1/matches/${matchId}/messages?limit=2&cursor=${page1.body.nextCursor}`)
+      .set("Authorization", `Bearer ${alice.accessToken}`)
+      .expect(200);
+
+    expect(page2.body.messages.map((m: { body: string }) => m.body)).toEqual([
+      "Mensaje 3",
+      "Mensaje 2",
+    ]);
+    expect(page2.body.nextCursor).toBe(createdIds[1]);
+
+    // Última página (Mensaje 1 -> nextCursor null)
+    const page3 = await request(app)
+      .get(`/api/v1/matches/${matchId}/messages?limit=2&cursor=${page2.body.nextCursor}`)
+      .set("Authorization", `Bearer ${alice.accessToken}`)
+      .expect(200);
+
+    expect(page3.body.messages.map((m: { body: string }) => m.body)).toEqual(["Mensaje 1"]);
+    expect(page3.body.nextCursor).toBeNull();
+  });
+
+  it("rechaza GET /matches/:matchId/messages si no pertenece al match o si el cursor es inválido", async () => {
+    const alice = await registerUser("alice7@example.com");
+    const bob = await registerUser("bob7@example.com");
+    const charlie = await registerUser("charlie7@example.com");
+    const matchId = await createMatch(alice.id, bob.id);
+    const otherMatchId = await createMatch(alice.id, charlie.id);
+
+    const foreignMsg = await prisma.message.create({
+      data: { matchId: otherMatchId, senderId: alice.id, body: "Otro chat" },
+    });
+
+    await request(app).get(`/api/v1/matches/${matchId}/messages`).expect(401);
+
+    await request(app)
+      .get(`/api/v1/matches/${matchId}/messages`)
+      .set("Authorization", `Bearer ${charlie.accessToken}`)
+      .expect(403);
+
+    await request(app)
+      .get(`/api/v1/matches/${matchId}/messages?cursor=${foreignMsg.id}`)
+      .set("Authorization", `Bearer ${alice.accessToken}`)
+      .expect(400);
+  });
 });

@@ -237,3 +237,49 @@ describe("GET /api/v1/interests", () => {
     ]);
   });
 });
+
+describe("DELETE /api/v1/users/me", () => {
+  it("rechaza solicitudes sin token con 401", async () => {
+    await request(app).delete("/api/v1/users/me").expect(401);
+  });
+
+  it("anonimiza email, marca deletedAt, borra el perfil, revoca refresh tokens e impide login", async () => {
+    const { token, userId } = await registerUser("borrar@example.com");
+
+    await request(app)
+      .put("/api/v1/users/me/profile")
+      .set("Authorization", `Bearer ${token}`)
+      .send(baseProfile)
+      .expect(200);
+
+    await request(app)
+      .delete("/api/v1/users/me")
+      .set("Authorization", `Bearer ${token}`)
+      .expect(204);
+
+    const deletedUser = await prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      include: { profile: true, refreshTokens: true },
+    });
+    expect(deletedUser.deletedAt).not.toBeNull();
+    expect(deletedUser.email).toBe(`deleted+${userId}@deleted.invalid`);
+    expect(deletedUser.profile).toBeNull();
+    expect(deletedUser.refreshTokens.every((rt) => rt.revokedAt !== null)).toBe(true);
+
+    // Ya no puede consultar su cuenta, volver a eliminarla ni iniciar sesión
+    await request(app)
+      .get("/api/v1/users/me")
+      .set("Authorization", `Bearer ${token}`)
+      .expect(404);
+
+    await request(app)
+      .delete("/api/v1/users/me")
+      .set("Authorization", `Bearer ${token}`)
+      .expect(404);
+
+    await request(app)
+      .post("/api/v1/auth/login")
+      .send({ email: "borrar@example.com", password: "clave1234" })
+      .expect(401);
+  });
+});
