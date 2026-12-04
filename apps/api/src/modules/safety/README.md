@@ -66,13 +66,11 @@ El [servicio de seguridad](./safety.service.ts) exporta `isBlocked(userAId, user
 Devuelve una promesa que resuelve a `true` si existe un bloqueo en cualquiera
 de los dos sentidos. El tercer argumento permite consultar dentro de una transacción Prisma.
 
-En esta rama, los tres módulos consumidores tienen pendiente incorporar la consulta:
-
-| Módulo | Comportamiento pendiente |
-| --- | --- |
-| Descubrimiento | Excluir del feed a los perfiles con bloqueo en cualquier sentido. |
-| Likes y matches | Impedir reacciones y nuevos matches entre cuentas bloqueadas. |
-| Chat | Impedir el intercambio de mensajes mientras exista algún bloqueo. |
+| Módulo | Estado | Cómo aplica el bloqueo |
+| --- | --- | --- |
+| [Descubrimiento](../discovery/discovery.service.ts) | Implementado | Filtra los bloqueos enviados y recibidos al consultar perfiles y usa `isBlocked` para comprobar los candidatos antes de devolver el feed, incluidos los recuperados de la caché. |
+| [Chat](../chat/chat.service.ts) | Implementado para el envío | Antes de guardar un mensaje, `assertNotBlocked` consulta la tabla de bloqueos en ambos sentidos. |
+| [Likes y matches](../likes-matches/README.md) | Pendiente | Al implementar las reacciones, deberá impedir likes y nuevos matches entre cuentas con un bloqueo activo en cualquier sentido. |
 
 Para reproducir el caso con dos cuentas activas, A bloquea a B y B bloquea a A.
 Si A retira su bloqueo, la consulta sigue devolviendo `true`. Cuando B también
