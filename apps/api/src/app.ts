@@ -17,6 +17,7 @@ import { promptsRouter } from "./modules/prompts/prompts.routes.js";
 import { safetyRouter } from "./modules/safety/safety.routes.js";
 import type { NodeClient } from "@sentry/node";
 import { discoveryRouter } from "./modules/discovery/discovery.routes.js";
+import { chatRouter } from "./modules/chat/chat.routes.js";
 
 /**
  * Configuración de Express. Separado de index.ts para poder importar `app`
@@ -80,6 +81,15 @@ export function createApp(
   app.use("/api/v1", promptsRouter);
   app.use("/api/v1", safetyRouter);
   app.use("/api/v1", discoveryRouter);
+  app.use("/api/v1", chatRouter);
+
+  // A medida que se implementen los módulos (docs/07-plan-trabajo.md),
+  // sus routers se montan aquí, por ejemplo:
+  // app.use("/api/v1", usersRouter);
+  // ...
+
+  // Gancho para montar rutas adicionales antes del 404 (lo usan las pruebas para
+  // registrar rutas protegidas de ejemplo sin tocar la aplicación real).
   extendRoutes?.(app);
 
   app.use((_req: Request, res: Response) => {

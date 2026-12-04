@@ -10,12 +10,17 @@ npm install
 npm run dev
 ```
 
-La aplicación se sirve en `http://localhost:5173` y consume la API en `VITE_API_URL` (por defecto `http://localhost:8080`, coherente con `docker-compose.yml`).
+La aplicación se sirve en `http://localhost:5173`. En desarrollo, Vite reenvía tanto `/api/*` como `/socket.io/*` (WebSocket) hacia `http://localhost:8080` (`API_PROXY_TARGET` si la API local usa otro puerto).
+
+## Producción (Vercel + Render)
+
+- **HTTP (`/api/v1/*`):** el cliente usa rutas relativas en mismo origen y [`vercel.json`](vercel.json) reenvía `/api/*` a Render (manteniendo cookies de primera parte).
+- **WebSocket (`/chat`):** los rewrites HTTP de Vercel no hacen upgrade de WebSocket nativo. En desarrollo basta `io("/chat")` por el proxy de Vite; en producción se recomienda configurar `VITE_WS_URL=https://esencia-api-3vie.onrender.com` en Vercel para conectar por WSS directo (`io(`${import.meta.env.VITE_WS_URL ?? ""}/chat`, { auth: { token } })`), manteniendo el rewrite `/socket.io/*` como respaldo de *long-polling*.
 
 ## Estado
 
-Incluye una página de estado ([`App.tsx`](src/App.tsx)) que consulta `GET /api/v1/health` de la API y verifica la comunicación entre frontend y backend. Las pantallas de registro, perfil, descubrimiento y chat se construyen a partir del Sprint 1, según el wireflow y las historias de usuario de [`docs/01-alcance-mvp.md`](../../docs/01-alcance-mvp.md).
+Incluye una página de estado ([`App.tsx`](src/App.tsx)) que consulta `GET /api/v1/health` y `GET /api/v1/ready` de la API y verifica la comunicación entre frontend y backend. Las pantallas de registro, perfil, descubrimiento y chat se construyen según el wireflow y las historias de usuario de [`docs/01-alcance-mvp.md`](../../docs/01-alcance-mvp.md).
 
 ## `vercel.json`
 
-Define el *rewrite* que hace que cualquier ruta de la SPA, gestionada en el cliente por `react-router-dom`, sirva `index.html` en lugar de responder 404.
+Define los *rewrites* para `/api/*`, `/socket.io/*` y el fallback `/(.*) -> /index.html` de `react-router-dom`.

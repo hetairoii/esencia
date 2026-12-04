@@ -1,7 +1,40 @@
 # Módulo `chat`
 
-**Responsabilidad:** mensajería en tiempo real mediante Socket.IO (namespace `/chat`) entre usuarios con match, con historial persistido y paginado y marcado de leído/no leído. Utiliza el adaptador de Redis para sincronizar eventos entre réplicas del backend.
+**Responsabilidad:** mensajería en tiempo real mediante Socket.IO (namespace `/chat`) entre usuarios con match y marcado de mensajes como leídos. Utiliza `@socket.io/redis-adapter` sobre Redis (Upstash) para sincronizar eventos entre réplicas del backend, con degradación automática a instancia única si Redis no está disponible.
 
-**Implementación:** Sprint 3 ([`docs/07-plan-trabajo.md`](../../../../../docs/07-plan-trabajo.md)).
+**Implementado (Fase 3):** Socket.IO `/chat` + adaptador Redis + `POST /api/v1/matches/:matchId/messages/read`.
+**Pendiente (Andrea Mendoza):** `GET /api/v1/matches/:matchId/messages?cursor=` (historial paginado de mensajes).
 
 **Referencias:** [`docs/04-api.md`](../../../../../docs/04-api.md#8-chat-chat--cu-10) · [DIA-12](../../../../../docs/diagramas/DIA-12-secuencia-mensaje.md) · [ADR-0005](../../../../../docs/adr/0005-socket-io-tiempo-real.md)
+
+## Handshake WebSocket
+
+Conexión desde el cliente:
+
+```ts
+import { io } from "socket.io-client";
+
+const socket = io(`${wsBaseUrl}/chat`, {
+  auth: { token: accessToken },
+});
+```
+
+- Acepta el JWT en `socket.handshake.auth.token` (recomendado) o en la cabecera `Authorization: Bearer <token>`.
+- Valida firma, expiración y que la cuenta exista sin `deletedAt`. Si falla, rechaza el handshake con `UNAUTHORIZED`.
+
+## Eventos del namespace `/chat`
+
+| Evento | Dirección | Payload | Descripción |
+|---|---|---|---|
+| `message:send` | cliente → servidor | `{ matchId, body }` | Valida UUID y cuerpo (`1..2000` chars), aplica rate limit (`30/min`), verifica pertenencia al match y ausencia de bloqueo, persiste en PostgreSQL y emite `message:new` |
+| `message:new` | servidor → participantes | `{ id, matchId, senderId, body, createdAt }` | Emitido a ambos integrantes del match |
+| `message:read` | cliente → servidor | `{ matchId }` | Marca como leídos los mensajes recibidos del par |
+| `message:read` | servidor → par | `{ matchId, readerId, readAt }` | Notifica al remitente que sus mensajes fueron leídos |
+| `presence:update` | servidor → pares | `{ userId, online }` | Notifica conexión/desconexión a los matches activos sin bloqueo |
+| `error` | servidor → cliente | `{ code, message }` | Error estándar (`VALIDATION_ERROR`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `RATE_LIMITED`, `INTERNAL_ERROR`) |
+
+## Endpoint HTTP
+
+| Método | Ruta | Auth | Descripción |
+|---|---|---|---|
+| `POST` | `/api/v1/matches/:matchId/messages/read` | Sí (`requireAuth`) | Marca como leídos los mensajes recibidos del match (`200 { matchId, updatedCount, readAt }`) y emite `message:read` por Socket.IO si el par está conectado |

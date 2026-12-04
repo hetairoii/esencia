@@ -1,0 +1,15 @@
+# Copiar como `terraform.tfvars` (ignorado por Git) y completar con valores reales.
+# Nunca versionar `terraform.tfvars` ni archivos `.tfstate`.
+
+service_name = "esencia-api"
+plan         = "free"
+region       = "virginia"
+image_url    = "ghcr.io/hetairoii/esencia-api:latest"
+cors_origin  = "https://esencia.vercel.app"
+
+database_url       = "postgresql://postgres.<ref>:<password>@aws-0-us-east-1.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=5"
+direct_url         = "postgresql://postgres.<ref>:<password>@aws-0-us-east-1.pooler.supabase.com:5432/postgres"
+redis_url          = "rediss://default:<password>@<host>.upstash.io:6379"
+jwt_access_secret  = "<jwt-access-secret>"
+jwt_refresh_secret = "<jwt-refresh-secret>"
+sentry_dsn         = ""

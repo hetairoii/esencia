@@ -8,8 +8,9 @@ Proyecto integrador de la asignatura **Computación en la Nube (INFO-02028)** �
 | | |
 |---|---|
 | **Repositorio** | <https://github.com/hetairoii/esencia> |
-| **Estado** | Sprint 0 — fundaciones del proyecto (documentación, arquitectura y esqueleto ejecutable) |
-| **Versión** | 0.1.0 |
+| **API en producción** | <https://esencia-api-3vie.onrender.com/api/v1/health> |
+| **Estado** | Sprint 5 — arquitectura cloud, `auth`, `chat` en tiempo real, caché/rate-limit en Redis e IaC operativos |
+| **Versión** | 0.2.0 |
 
 ---
 
@@ -120,18 +121,18 @@ El módulo `safety` centraliza el bloqueo bidireccional entre usuarios y el regi
 
 ## 4. Estado actual del proyecto
 
-El proyecto se encuentra en el **Sprint 0**. La documentación de diseño está completa y existe un esqueleto ejecutable de ambas aplicaciones; las funcionalidades de negocio se implementan a partir del Sprint 1.
+El proyecto se encuentra en el **Sprint 5 (Fase 4)**. La plataforma cloud, el despliegue continuo, la autenticación, el chat en tiempo real con Socket.IO, la capa distribuida en Redis y la infraestructura como código están operativos; los módulos funcionales restantes avanzan según el plan del equipo.
 
 | Área | Estado | Detalle |
 |---|---|---|
-| Documentación de diseño | Completa | Visión, alcance, arquitectura, modelo de datos, contrato de API, modelos cloud, plan de trabajo, convenciones, escalabilidad, 17 diagramas, casos de uso y 12 ADRs |
-| Esquema de base de datos | Definido | Modelo Prisma completo; las migraciones se generan con la implementación del primer módulo |
-| Backend (`apps/api`) | Esqueleto | Servidor Express con `helmet`, CORS, logging estructurado (`pino`), validación de entorno (`zod`) y endpoints `GET /api/v1/health` y `GET /api/v1/ready`. Los módulos de negocio cuentan con su especificación y están pendientes de implementación |
-| Frontend (`apps/web`) | Esqueleto | SPA React + Vite que consume el endpoint de salud de la API |
+| Documentación de diseño | Completa | Visión, alcance, arquitectura, modelo de datos, contrato de API, modelos cloud, plan de trabajo, convenciones, escalabilidad, 17 diagramas, casos de uso y 13 ADRs |
+| Esquema de base de datos | Migrado | Modelo Prisma completo (13 tablas), migración inicial `init` y seed idempotente (12 prompts, 20 intereses) aplicados en Supabase |
+| Backend (`apps/api`) | Parcialmente implementado | `health` (`/health`, `/ready`), `auth` completo (JWT + refresh rotativo `httpOnly` + `requireAuth`), `chat` en tiempo real (Socket.IO `/chat` + `@socket.io/redis-adapter` + `POST /matches/:matchId/messages/read`), caché *cache-aside* (`src/lib/cache.ts`) y rate limit distribuido en Redis (`src/lib/rate-limit.ts`). Pendientes: `users`, `prompts`, `discovery`, `likes-matches`, `safety` y `GET` historial de chat |
+| Frontend (`apps/web`) | Esqueleto + proxy WS | SPA React + Vite conectada a `/health` y `/ready`, con rewrites en Vercel/Vite para `/api/*` y `/socket.io/*`; pantallas de producto pendientes |
 | Entorno local | Operativo | `docker compose up` levanta PostgreSQL, Redis y la API con healthchecks |
-| Integración continua | Configurada | Lint, typecheck, pruebas, build de imagen Docker, validación de diagramas y escaneo de secretos |
-| Pipeline de despliegue | Configurado | Build y publicación de imagen en GHCR, migraciones de Prisma y *deploy hook* de Render |
-| Infraestructura como código | No iniciado | Planificada con Terraform; ver [`infra/README.md`](infra/README.md) |
+| Integración continua | Configurada | Lint, typecheck, pruebas (`vitest` con Postgres y Redis reales), build Docker, diagramas Mermaid, Terraform y gitleaks |
+| Pipeline de despliegue | Operativo | Build y publicación en GHCR (`:<sha>` y `:latest`), migraciones y seed en Supabase, deploy hook en Render y smoke test |
+| Infraestructura como código | Implementado | Declaración Terraform del Web Service de Render en [`infra/`](infra/README.md) validada en CI |
 | Pruebas de carga | No iniciado | Planificadas para el Sprint 5 con k6 |
 
 El avance sprint a sprint se registra en [`docs/sprints/`](docs/sprints).
@@ -225,10 +226,11 @@ El workflow [`ci.yml`](.github/workflows/ci.yml) se ejecuta en cada Pull Request
 
 | Trabajo | Verificaciones |
 |---|---|
-| `api` | Generación del cliente Prisma, lint, typecheck, pruebas y build de la imagen Docker |
+| `api` | Generación del cliente Prisma, lint, typecheck, pruebas (Postgres + Redis) y build de la imagen Docker |
 | `web` | Lint, typecheck y build |
 | `docs` | Validación de sintaxis de todos los diagramas Mermaid |
 | `secrets-scan` | Búsqueda de secretos en el historial con gitleaks |
+| `infra` | Validación de formato e integridad de Terraform (`fmt`, `init`, `validate`) |
 
 La plantilla de Pull Request, las plantillas de issues (historia de usuario y bug) y el archivo `CODEOWNERS` formalizan el proceso de revisión.
 
@@ -270,6 +272,13 @@ Cada paso se omite con un aviso si falta su secret, lo que permite un primer arr
 `TRUST_PROXY=2` es imprescindible: hay dos proxies (Vercel y Render) y, con otro valor, el rate limit vería la IP de Vercel y bloquearía a todos los usuarios a la vez.
 
 El diagrama del pipeline está en [`DIA-05`](docs/diagramas/DIA-05-pipeline-cicd.md) y el de despliegue en [`DIA-04`](docs/diagramas/DIA-04-despliegue.md).
+
+### Escalabilidad, estado y tolerancia a fallos
+
+- **Componentes *stateless* vs. *stateful*:** La SPA (CDN de Vercel) y el backend HTTP (JWT sin sesión en memoria) son *stateless* y pueden escalarse a *N* réplicas idénticas. **PostgreSQL** (Supabase) es la fuente de verdad *stateful*; **Redis** (Upstash) es estado efímero y reconstruible.
+- **Triple rol de Redis:** (1) caché *cache-aside* del feed (`feed:{userId}`, TTL 5 min, invalidación `DEL`), (2) rate limiting distribuido mediante script Lua atómico (`10/15min` por IP en `auth`, `60/h` en `likes`, `30/min` en `chat`), y (3) adaptador pub/sub (`@socket.io/redis-adapter`) para sincronizar mensajes y presencia entre réplicas.
+- **Degradación controlada:** Si Redis deja de responder, `discovery` consulta PostgreSQL directamente, los limitadores permiten el tráfico registrando una advertencia y Socket.IO opera en modo instancia única. Si PostgreSQL cae, `/api/v1/ready` responde `503`.
+- **Proyección a 100× tráfico:** Escalamiento horizontal de réplicas en Render (sin cambios de código gracias al adaptador Redis), réplica de lectura en Supabase para `discovery`, plan superior en Upstash y definición declarativa en [`infra/`](infra/README.md).
 
 ## 10. Hoja de ruta
 

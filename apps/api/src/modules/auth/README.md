@@ -70,7 +70,7 @@ Sin token, con esquema distinto de `Bearer` o con token inválido/expirado respo
 
 - Contraseñas con **argon2id**.
 - Login con mensaje genérico (`Email o contraseña incorrectos`) y verificación contra un hash señuelo cuando el email no existe, para no revelar qué cuentas existen.
-- Rate limit en memoria de 10 intentos / 15 min por IP en `/register` y `/login` (se desactiva con `NODE_ENV=test`). Pasará a un almacén en Redis en el Sprint 3.
+- Rate limit respaldado en Redis de 10 intentos / 15 min por IP en `/register` y `/login` (degrada con gracia si Redis no está disponible y se desactiva con `NODE_ENV=test`).
 - Las cuentas con `deletedAt` no pueden iniciar sesión ni renovarla.
 
 ## Pruebas

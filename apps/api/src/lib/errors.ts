@@ -21,3 +21,5 @@ export const unauthorized = (message = "No autenticado") => new AppError(401, "U
 export const forbidden = (message = "Acción no permitida") => new AppError(403, "FORBIDDEN", message);
 export const notFound = (message = "Recurso no encontrado") => new AppError(404, "NOT_FOUND", message);
 export const conflict = (message: string) => new AppError(409, "CONFLICT", message);
+export const rateLimited = (message = "Demasiados intentos, inténtalo más tarde") =>
+  new AppError(429, "RATE_LIMITED", message);

@@ -1,6 +1,6 @@
 import { Router, type Request, type Response, type NextFunction } from "express";
-import rateLimit from "express-rate-limit";
 import { env } from "../../config/env.js";
+import { credentialsLimiter } from "../../lib/rate-limit.js";
 import { validateBody } from "../../lib/validate.js";
 import { loginSchema, registerSchema, type LoginInput, type RegisterInput } from "./auth.schemas.js";
 import * as authService from "./auth.service.js";
@@ -33,17 +33,6 @@ function clearRefreshCookie(res: Response) {
 }
 
 const body = (result: AuthResult) => ({ accessToken: result.accessToken, user: result.user });
-
-/** 10 intentos / 15 min por IP en login y registro (docs/04-api.md, sección 10). */
-const credentialsLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
-  standardHeaders: "draft-7",
-  legacyHeaders: false,
-  skip: () => env.NODE_ENV === "test",
-  handler: (_req, res) =>
-    res.status(429).json({ error: { code: "RATE_LIMITED", message: "Demasiados intentos, inténtalo más tarde" } }),
-});
 
 // Express 4 no captura rechazos de handlers async: se reenvían al manejador de errores.
 const wrap =
