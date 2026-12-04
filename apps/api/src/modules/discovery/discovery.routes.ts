@@ -8,7 +8,7 @@ import { getDiscoveryFeed } from "./discovery.service.js";
 export const discoveryRouter = Router();
 
 discoveryRouter.get(
-  "/discovery",
+  "/discovery/feed",
   requireAuth,
   async (req: Request, res: Response, next: NextFunction) => {
     try {

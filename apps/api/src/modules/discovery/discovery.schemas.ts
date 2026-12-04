@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const DEFAULT_DISCOVERY_LIMIT = 20;
+export const DEFAULT_DISCOVERY_LIMIT = 10;
 export const MAX_DISCOVERY_LIMIT = 50;
 
 export const discoveryQuerySchema = z.object({

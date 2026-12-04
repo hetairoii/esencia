@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
 import { createApp } from "../src/app.js";
+import { feedCacheKey } from "../src/lib/cache.js";
 import { prisma } from "../src/lib/prisma.js";
 import { redis } from "../src/lib/redis.js";
 import { signAccessToken } from "../src/modules/auth/tokens.js";
@@ -102,9 +103,9 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe("GET /api/v1/discovery", () => {
+describe("GET /api/v1/discovery/feed", () => {
   it("exige autenticación con 401", async () => {
-    await request(app).get("/api/v1/discovery").expect(401);
+    await request(app).get("/api/v1/discovery/feed").expect(401);
   });
 
   it("devuelve 403 si el usuario aún no es descubrible", async () => {
@@ -114,14 +115,14 @@ describe("GET /api/v1/discovery", () => {
     });
 
     const res = await request(app)
-      .get("/api/v1/discovery")
+      .get("/api/v1/discovery/feed")
       .set("Authorization", `Bearer ${incomplete.token}`);
 
     expect(res.status).toBe(403);
     expect(res.body.error.code).toBe("FORBIDDEN");
   });
 
-  it("filtra por preferencias mutuas y omite datos privados", async () => {
+  it("filtra por preferencias mutuas, guarda caché feed:{userId} y omite datos privados", async () => {
     const ana = await createDiscoverableUser(promptIds, {
       alias: "Ana",
       birthDate: "1998-05-10",
@@ -132,7 +133,6 @@ describe("GET /api/v1/discovery", () => {
       maxAge: 34,
     });
 
-    // Compatible mutuo
     const carlos = await createDiscoverableUser(promptIds, {
       alias: "Carlos",
       birthDate: "1996-03-20",
@@ -143,7 +143,6 @@ describe("GET /api/v1/discovery", () => {
       maxAge: 32,
     });
 
-    // Incompatible: otra ciudad
     await createDiscoverableUser(promptIds, {
       alias: "LuisValencia",
       birthDate: "1996-03-20",
@@ -152,7 +151,6 @@ describe("GET /api/v1/discovery", () => {
       lookingForGender: "mujer",
     });
 
-    // Incompatible: Carlos/Pedro busca otro rango de edad que excluye a Ana
     await createDiscoverableUser(promptIds, {
       alias: "PedroEdad",
       birthDate: "1996-03-20",
@@ -163,7 +161,6 @@ describe("GET /api/v1/discovery", () => {
       maxAge: 45,
     });
 
-    // Incompatible: perfil no descubrible
     await createDiscoverableUser(promptIds, {
       alias: "DiegoSinRespuestas",
       birthDate: "1996-03-20",
@@ -174,7 +171,7 @@ describe("GET /api/v1/discovery", () => {
     });
 
     const res = await request(app)
-      .get("/api/v1/discovery")
+      .get("/api/v1/discovery/feed?limit=10")
       .set("Authorization", `Bearer ${ana.token}`)
       .expect(200);
 
@@ -187,9 +184,12 @@ describe("GET /api/v1/discovery", () => {
     expect(candidate).not.toHaveProperty("email");
     expect(candidate).not.toHaveProperty("passwordHash");
     expect(candidate.profile).not.toHaveProperty("birthDate");
+
+    const cachedRaw = await redis.get(feedCacheKey(ana.userId));
+    expect(cachedRaw).not.toBeNull();
   });
 
-  it("excluye perfiles ya vistos (like/pass), con match o bloqueados en ambos sentidos", async () => {
+  it("respeta el parámetro limit y excluye vistos, matches o bloqueados en ambos sentidos", async () => {
     const ana = await createDiscoverableUser(promptIds, {
       alias: "Ana",
       gender: "mujer",
@@ -229,12 +229,12 @@ describe("GET /api/v1/discovery", () => {
       data: { userAId: ana.userId, userBId: conMatch.userId },
     });
 
-    // Primero carga el feed para poblar caché en Redis
+    // Primero carga con limit=2 y puebla caché feed:{userId} en Redis
     const first = await request(app)
-      .get("/api/v1/discovery")
+      .get("/api/v1/discovery/feed?limit=2")
       .set("Authorization", `Bearer ${ana.token}`)
       .expect(200);
-    expect(first.body.profiles).toHaveLength(3);
+    expect(first.body.profiles).toHaveLength(2);
 
     // Bloqueos en ambos sentidos deben excluir inmediatamente incluso con caché previa
     await request(app)
@@ -250,7 +250,7 @@ describe("GET /api/v1/discovery", () => {
       .expect(204);
 
     const second = await request(app)
-      .get("/api/v1/discovery")
+      .get("/api/v1/discovery/feed")
       .set("Authorization", `Bearer ${ana.token}`)
       .expect(200);
 
