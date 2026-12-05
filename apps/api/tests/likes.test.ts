@@ -7,6 +7,7 @@ import { prisma } from "../src/lib/prisma.js";
 import { redis } from "../src/lib/redis.js";
 import { feedCacheKey } from "../src/lib/cache.js";
 import { signAccessToken } from "../src/modules/auth/tokens.js";
+import { env } from "../src/config/env.js";
 
 const app = createApp();
 const likesPath = "/api/v1/likes";
@@ -476,3 +477,50 @@ describe("Módulo likes-matches", () => {
     expect(bobList.body.matches).toEqual([]);
   });
 });
+
+
+  it("limita las reacciones a 60 solicitudes por hora por usuario", async () => {
+    const alice = await createUser("Alice");
+    const bob = await createUser("Bob");
+
+    const previousEnv = env.NODE_ENV;
+    const aliceKey = `rl:likes:${alice.id}`;
+    const bobKey = `rl:likes:${bob.id}`;
+
+    try {
+      env.NODE_ENV = "development";
+
+      if (redis.status === "wait") {
+        await redis.connect();
+      }
+
+      await redis.del(aliceKey, bobKey);
+
+      // Simular 59 solicitudes realizadas durante la hora actual.
+      await redis.set(aliceKey, "59", "EX", 3600);
+
+      // La solicitud número 60 debe ser permitida.
+      await postLike(alice.id, {
+        toUserId: bob.id,
+        type: "LIKE",
+      }).expect(200);
+
+      // La solicitud número 61 debe ser rechazada.
+      const limited = await postLike(alice.id, {
+        toUserId: bob.id,
+        type: "LIKE",
+      }).expect(429);
+
+      expect(limited.body.error.code).toBe("RATE_LIMITED");
+
+      // Otro usuario debe conservar su propia cuota.
+      await postLike(bob.id, {
+        toUserId: alice.id,
+        type: "LIKE",
+      }).expect(200);
+    } finally {
+      env.NODE_ENV = previousEnv;
+      await redis.del(aliceKey, bobKey);
+    }
+  });
+
