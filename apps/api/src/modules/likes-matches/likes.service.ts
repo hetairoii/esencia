@@ -159,3 +159,105 @@ export async function createLike(
 
   throw conflict("No se pudo registrar la reacción");
 }
+
+
+/**
+ * Lista los matches del usuario autenticado,
+ * incluyendo la otra persona, el último mensaje
+ * y la cantidad de mensajes no leídos.
+ */
+export async function listMatches(userId: string) {
+  const matches = await prisma.match.findMany({
+    where: {
+      OR: [
+        { userAId: userId },
+        { userBId: userId },
+      ],
+    },
+    select: {
+      id: true,
+      userAId: true,
+      userBId: true,
+      createdAt: true,
+      userA: {
+        select: {
+          id: true,
+          deletedAt: true,
+          profile: {
+            select: {
+              alias: true,
+            },
+          },
+        },
+      },
+      userB: {
+        select: {
+          id: true,
+          deletedAt: true,
+          profile: {
+            select: {
+              alias: true,
+            },
+          },
+        },
+      },
+      messages: {
+        orderBy: {
+          createdAt: "desc",
+        },
+        take: 1,
+        select: {
+          id: true,
+          senderId: true,
+          body: true,
+          createdAt: true,
+          readAt: true,
+        },
+      },
+      _count: {
+        select: {
+          messages: {
+            where: {
+              senderId: {
+                not: userId,
+              },
+              readAt: null,
+            },
+          },
+        },
+      },
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+
+  const result = await Promise.all(
+    matches.map(async (match) => {
+      // Identificar a la otra persona del match.
+      const otherUser =
+        match.userAId === userId ? match.userB : match.userA;
+
+      // Excluir cuentas eliminadas o perfiles no disponibles.
+      if (otherUser.deletedAt !== null || !otherUser.profile) {
+        return null;
+      }
+
+      // Excluir usuarios bloqueados en cualquier dirección.
+      if (await isBlocked(userId, otherUser.id)) {
+        return null;
+      }
+
+      return {
+        matchId: match.id,
+        userId: otherUser.id,
+        alias: otherUser.profile.alias,
+        createdAt: match.createdAt,
+        lastMessage: match.messages[0] ?? null,
+        unreadCount: match._count.messages,
+      };
+    }),
+  );
+
+  return result.filter((match) => match !== null);
+}
