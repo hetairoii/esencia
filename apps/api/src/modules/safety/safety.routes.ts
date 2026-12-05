@@ -15,6 +15,7 @@ safetyRouter.post("/blocks", requireAuth, validateBody(blockUserSchema), async (
   try {
     const { userId } = req.body as BlockUserInput;
     await blockUser(req.userId!, userId);
+    req.log.info({ event: "safety.block.applied", requestId: req.id, userId: req.userId }, "Bloqueo aplicado");
     res.status(204).end();
   } catch (err) {
     next(err);
@@ -25,6 +26,7 @@ safetyRouter.delete("/blocks/:userId", requireAuth, async (req, res, next) => {
   try {
     const { userId } = blockUserSchema.parse(req.params);
     await unblockUser(req.userId!, userId);
+    req.log.info({ event: "safety.block.cleared", requestId: req.id, userId: req.userId }, "Desbloqueo completado");
     res.status(204).end();
   } catch (err) {
     next(err);
@@ -35,6 +37,7 @@ safetyRouter.post("/reports", requireAuth, validateBody(createReportSchema), asy
   try {
     const { userId, reason, details } = req.body as CreateReportInput;
     const report = await reportUser(req.userId!, userId, reason, details);
+    req.log.info({ event: "safety.report.created", requestId: req.id, userId: req.userId }, "Reporte registrado");
     res.status(201).json({ report });
   } catch (err) {
     next(err);

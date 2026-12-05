@@ -115,9 +115,11 @@ El módulo `safety` centraliza el bloqueo bidireccional entre usuarios y el regi
 - **`POST /api/v1/reports`** *(autenticado)*: recibe `{ "userId": "<uuid>", "reason": "<motivo>", "details": "<opcional>" }`, valida que no sea un autobloqueo y que ambos usuarios existan y estén activos, y persiste el reporte (`201 Created`).
 - **Servicio compartido `isBlocked(userAId, userBId, db?)`**: consulta en `safety.service.ts` si existe un bloqueo en cualquiera de los dos sentidos (`A -> B` o `B -> A`).
 
-**Estado de integración en módulos consumidores:**
-- **Ya implementado:** `safety` (`POST /blocks`, `DELETE /blocks/:userId`, `POST /reports` e `isBlocked`).
-- **Pendientes de implementación (deben integrar `isBlocked` al desarrollarse):** `discovery` (excluir candidatos bloqueados en cualquier dirección), `likes-matches` (impedir likes/matches entre usuarios bloqueados) y `chat` (impedir intercambio de mensajes si existe bloqueo).
+**Aplicación de los bloqueos**
+
+- [Descubrimiento](apps/api/src/modules/discovery/discovery.service.ts) excluye del feed a las cuentas con un bloqueo en cualquiera de los dos sentidos, incluso cuando obtiene candidatos de la caché.
+- [Chat](apps/api/src/modules/chat/chat.service.ts) consulta la tabla de bloqueos antes de guardar un mensaje. Si cualquiera de los participantes bloqueó al otro, rechaza el envío.
+- [Likes y matches](apps/api/src/modules/likes-matches/README.md) tiene pendiente aplicar esta regla al registrar reacciones y crear coincidencias.
 
 ## 4. Estado actual del proyecto
 

@@ -27,6 +27,36 @@ beforeEach(() => {
 
 afterAll(() => prisma.$disconnect());
 
+it("registra solo el guardado confirmado y omite el texto de las respuestas", async () => {
+  const user = await prisma.user.create({
+    data: {
+      email: `${randomUUID()}@example.com`,
+      passwordHash: "unused",
+      birthDate: new Date("1998-05-20"),
+      profile: { create: {
+        alias: "Ana", city: "Caracas", gender: "mujer", lookingForGender: "todos",
+        relationshipType: "amistad", bio: "Perfil de prueba",
+      } },
+    },
+  });
+  const prompt = await prisma.prompt.create({ data: { text: "Pregunta de prueba" } });
+  const answer = "Respuesta privada para la prueba de logs";
+  const save = (promptId: string) => request(app)
+    .put("/api/v1/users/me/profile/answers")
+    .set("Authorization", `Bearer ${signAccessToken(user.id)}`)
+    .send({ answers: [{ promptId, answer }] });
+
+  const saved = await save(prompt.id).expect(200);
+  await save(randomUUID()).expect(400);
+
+  const events = capturedLogs.map((line) => JSON.parse(line))
+    .filter((entry) => entry.event === "profile.answers.saved");
+  expect(events).toEqual([expect.objectContaining({
+    userId: user.id, requestId: saved.headers["x-request-id"],
+  })]);
+  expect(capturedLogs.join("\n")).not.toContain(answer);
+});
+
 it("correlaciona requestId y deja userId en null en peticiones sin sesión", async () => {
   const customRequestId = `req-${randomUUID()}`;
 
@@ -63,7 +93,7 @@ it("conserva método, ruta, estado y requestId sin registrar parámetros de cons
   expect(output).not.toContain(marker);
 });
 
-it("correlaciona userId cuando hay sesión y no expone datos sensibles ni textos de reportes", async () => {
+it("correlaciona bloqueos, desbloqueos y reportes completados sin exponer datos privados", async () => {
   const [reporter, reported] = await Promise.all([
     prisma.user.create({
       data: {
@@ -86,6 +116,17 @@ it("correlaciona userId cuando hay sesión y no expone datos sensibles ni textos
   const token = signAccessToken(reporter.id);
   const sensitiveDetails = "Detalle privado del reporte que no debe salir en logs";
   const sensitiveReason = "Motivo privado confidencial";
+
+  const auth = `Bearer ${token}`;
+  const blocked = await request(app).post("/api/v1/blocks")
+    .set("Authorization", auth).send({ userId: reported.id }).expect(204);
+  const cleared = await request(app).delete(`/api/v1/blocks/${reported.id}`)
+    .set("Authorization", auth).expect(204);
+  await request(app).post("/api/v1/blocks")
+    .set("Authorization", auth).send({ userId: reporter.id }).expect(400);
+  await request(app).delete("/api/v1/blocks/invalid").set("Authorization", auth).expect(400);
+  await request(app).post("/api/v1/reports")
+    .set("Authorization", auth).send({ userId: reporter.id, reason: sensitiveReason }).expect(400);
 
   const res = await request(app)
     .post("/api/v1/reports")
@@ -115,7 +156,10 @@ it("correlaciona userId cuando hay sesión y no expone datos sensibles ni textos
   expect(rawOutput).not.toContain(sensitiveReason);
 
   const parsed = capturedLogs.map((line) => JSON.parse(line) as Record<string, unknown>);
-  const entry = parsed.find((log) => log.requestId === requestId);
-  expect(entry).toBeDefined();
-  expect(entry?.userId).toBe(reporter.id);
+  const events = parsed.filter((log) => typeof log.event === "string" && log.event.startsWith("safety."));
+  expect(events).toEqual([
+    expect.objectContaining({ event: "safety.block.applied", userId: reporter.id, requestId: blocked.headers["x-request-id"] }),
+    expect.objectContaining({ event: "safety.block.cleared", userId: reporter.id, requestId: cleared.headers["x-request-id"] }),
+    expect.objectContaining({ event: "safety.report.created", userId: reporter.id, requestId }),
+  ]);
 });
