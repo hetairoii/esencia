@@ -5,9 +5,11 @@ import { logger } from "./lib/logger.js";
 import { prisma } from "./lib/prisma.js";
 import { redis } from "./lib/redis.js";
 import { createApp } from "./app.js";
+import { initSentry } from "./lib/sentry.js";
 import { createChatServer } from "./modules/chat/chat.gateway.js";
 
-const app = createApp();
+const sentry = await initSentry();
+const app = createApp(undefined, logger, sentry);
 const httpServer = createServer(app);
 
 /**
@@ -25,7 +27,7 @@ httpServer.listen(env.PORT, () => {
 async function shutdown(signal: string) {
   logger.info(`Señal ${signal} recibida, cerrando servidor...`);
   await chatServer.close();
-  await Promise.allSettled([prisma.$disconnect(), redis.quit()]);
+  await Promise.allSettled([prisma.$disconnect(), redis.quit(), sentry?.close(2000)]);
   httpServer.close(() => {
     logger.info("Servidor cerrado correctamente");
     process.exit(0);

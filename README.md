@@ -1,4 +1,5 @@
 # Esencia
+[![CI](https://github.com/hetairoii/esencia/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hetairoii/esencia/actions/workflows/ci.yml)
 
 **Plataforma web de citas sin fotografías.** Esencia propone una forma distinta de conocer personas: en lugar de deslizar sobre imágenes, cada perfil se construye con una biografía extensa, respuestas a preguntas guiadas e intereses. La conexión nace de leer y conversar sobre lo que la otra persona escribió, no de su apariencia.
 
@@ -104,6 +105,21 @@ El esquema de [Prisma](apps/api/prisma/schema.prisma) define las entidades `User
 ### Contrato de la API
 
 La API se expone bajo el prefijo `/api/v1`, con formato de error uniforme (`{ "error": { "code", "message" } }`). El contrato completo de endpoints REST y eventos de Socket.IO está en [`docs/04-api.md`](docs/04-api.md).
+
+### Módulo de seguridad (`safety`) — contrato y consumidores
+
+El módulo `safety` centraliza el bloqueo bidireccional entre usuarios y el registro de reportes bajo el prefijo `/api/v1`:
+
+- **`POST /api/v1/blocks`** *(autenticado)*: recibe `{ "userId": "<uuid>" }`, impide el autobloqueo, verifica que ambos usuarios existan y estén activos, y crea el bloqueo de forma idempotente (`204 No Content`).
+- **`DELETE /api/v1/blocks/:userId`** *(autenticado)*: elimina únicamente el bloqueo creado por el usuario autenticado hacia `:userId` (`204 No Content`), conservando bloqueos en sentido inverso.
+- **`POST /api/v1/reports`** *(autenticado)*: recibe `{ "userId": "<uuid>", "reason": "<motivo>", "details": "<opcional>" }`, valida que no sea un autobloqueo y que ambos usuarios existan y estén activos, y persiste el reporte (`201 Created`).
+- **Servicio compartido `isBlocked(userAId, userBId, db?)`**: consulta en `safety.service.ts` si existe un bloqueo en cualquiera de los dos sentidos (`A -> B` o `B -> A`).
+
+**Aplicación de los bloqueos**
+
+- [Descubrimiento](apps/api/src/modules/discovery/discovery.service.ts) excluye del feed a las cuentas con un bloqueo en cualquiera de los dos sentidos, incluso cuando obtiene candidatos de la caché.
+- [Chat](apps/api/src/modules/chat/chat.service.ts) usa `isBlocked` para impedir el envío, la consulta del historial y el marcado como leído cuando existe un bloqueo en cualquier sentido.
+- [Likes y matches](apps/api/src/modules/likes-matches/README.md) rechaza reacciones y oculta matches si existe un bloqueo en cualquier sentido.
 
 ## 4. Estado actual del proyecto
 
