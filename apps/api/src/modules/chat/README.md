@@ -34,6 +34,8 @@ const socket = io(`${wsBaseUrl}/chat`, {
 
 ## Endpoints HTTP
 
+Un bloqueo activo en cualquiera de los dos sentidos devuelve `403` al consultar el historial o marcar mensajes como leídos. La misma comprobación aplica al envío y al marcado por Socket.IO.
+
 | Método | Ruta | Auth | Descripción |
 |---|---|---|---|
 | `GET` | `/api/v1/matches/:matchId/messages?cursor=&limit=` | Sí (`requireAuth`) | Devuelve el historial paginado de mensajes (`200 { messages, nextCursor }`) ordenados de más reciente a más antiguo (`limit` por defecto `30`, máximo `100`). Verifica pertenencia al match (`403`) y validez del `cursor` (`400`). |

@@ -96,6 +96,7 @@ Los cambios confirmados emiten eventos a nivel `info` con el identificador inter
 | Usuarios | `users.profile.saved`, `users.preferences.saved`, `users.account.deleted` |
 | Prompts | `profile.answers.saved` |
 | Safety | `safety.block.applied`, `safety.block.cleared`, `safety.report.created` |
+| Likes y matches | `likes.reaction.created` |
 | Chat | `chat.message.sent`, `chat.messages.read` |
 
 Los eventos omiten credenciales, tokens, correos, contenido de perfiles, respuestas, mensajes y reportes. Una lectura repetida de chat con cero mensajes actualizados solo deja el registro HTTP cuando se solicita por esa vía. Discovery conserva el registro HTTP de método, ruta y estado. El cierre de sesión también se observa en el registro HTTP, ya que su respuesta idempotente se usa incluso si no había una sesión activa.

@@ -185,6 +185,34 @@ describe("Módulo chat (Socket.IO /chat + Redis adapter + POST read)", () => {
     expect((await blockedErrPromise).code).toBe("FORBIDDEN");
   });
 
+  it("impide acceder por ID al historial y marcar como leído en ambos sentidos de un bloqueo", async () => {
+    const alice = await registerUser("alice-block@example.com");
+    const bob = await registerUser("bob-block@example.com");
+    const matchId = await createMatch(alice.id, bob.id);
+    const message = await prisma.message.create({
+      data: { matchId, senderId: alice.id, body: "Mensaje anterior al bloqueo" },
+    });
+    const block = await prisma.block.create({ data: { blockerId: alice.id, blockedId: bob.id } });
+    const path = `/api/v1/matches/${matchId}/messages`;
+
+    for (const { accessToken } of [alice, bob]) {
+      await request(app).get(path).set("Authorization", `Bearer ${accessToken}`).expect(403);
+      await request(app).post(`${path}/read`).set("Authorization", `Bearer ${accessToken}`).expect(403);
+    }
+
+    const bobSocket = await connectChatSocket(baseUrl, bob.accessToken);
+    openSockets.push(bobSocket);
+    const rejected = waitForEvent<{ code: string }>(bobSocket, "error");
+    bobSocket.emit("message:read", { matchId });
+    expect((await rejected).code).toBe("FORBIDDEN");
+    expect((await prisma.message.findUniqueOrThrow({ where: { id: message.id } })).readAt).toBeNull();
+
+    await prisma.block.delete({ where: { id: block.id } });
+    await request(app).get(path).set("Authorization", `Bearer ${bob.accessToken}`).expect(200);
+    const read = await request(app).post(`${path}/read`).set("Authorization", `Bearer ${bob.accessToken}`).expect(200);
+    expect(read.body.updatedCount).toBe(1);
+  });
+
   it("marca mensajes como leídos vía POST /matches/:matchId/messages/read y emite por socket", async () => {
     const alice = await registerUser("alice3@example.com");
     const bob = await registerUser("bob3@example.com");

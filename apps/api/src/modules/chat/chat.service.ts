@@ -1,6 +1,7 @@
 import { badRequest, forbidden, notFound } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
 import { prisma } from "../../lib/prisma.js";
+import { isBlocked } from "../safety/safety.service.js";
 import type { ListMessagesQueryInput, SendMessageInput } from "./chat.schemas.js";
 
 export interface MatchPeer {
@@ -39,8 +40,8 @@ export interface MarkReadResult {
   peerUserId: string;
 }
 
-/** Verifica que el match exista y que el usuario sea uno de sus dos participantes. */
-export async function getMatchForParticipant(matchId: string, userId: string) {
+/** Verifica que el usuario pertenezca al match y que pueda acceder al chat. */
+async function getMatchForParticipant(matchId: string, userId: string) {
   const match = await prisma.match.findUnique({
     where: { id: matchId },
     select: { id: true, userAId: true, userBId: true },
@@ -52,23 +53,10 @@ export async function getMatchForParticipant(matchId: string, userId: string) {
   }
 
   const peerUserId = match.userAId === userId ? match.userBId : match.userAId;
-  return { match, peerUserId };
-}
-
-/** Verifica que no exista un bloqueo activo entre ambos usuarios en ningún sentido. */
-export async function assertNotBlocked(userAId: string, userBId: string): Promise<void> {
-  const block = await prisma.block.findFirst({
-    where: {
-      OR: [
-        { blockerId: userAId, blockedId: userBId },
-        { blockerId: userBId, blockedId: userAId },
-      ],
-    },
-    select: { id: true },
-  });
-  if (block) {
+  if (await isBlocked(userId, peerUserId)) {
     throw forbidden("No es posible interactuar con este usuario");
   }
+  return { match, peerUserId };
 }
 
 /** Lista los matches del usuario excluyendo pares con bloqueo activo. */
@@ -152,7 +140,6 @@ export async function listMatchMessages(
 /** Persiste un mensaje de texto tras validar pertenencia al match y ausencia de bloqueo. */
 export async function sendMessage(senderId: string, input: SendMessageInput): Promise<SendMessageResult> {
   const { match, peerUserId } = await getMatchForParticipant(input.matchId, senderId);
-  await assertNotBlocked(senderId, peerUserId);
 
   const created = await prisma.message.create({
     data: {

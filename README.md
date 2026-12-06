@@ -118,8 +118,8 @@ El módulo `safety` centraliza el bloqueo bidireccional entre usuarios y el regi
 **Aplicación de los bloqueos**
 
 - [Descubrimiento](apps/api/src/modules/discovery/discovery.service.ts) excluye del feed a las cuentas con un bloqueo en cualquiera de los dos sentidos, incluso cuando obtiene candidatos de la caché.
-- [Chat](apps/api/src/modules/chat/chat.service.ts) consulta la tabla de bloqueos antes de guardar un mensaje. Si cualquiera de los participantes bloqueó al otro, rechaza el envío.
-- [Likes y matches](apps/api/src/modules/likes-matches/README.md) tiene pendiente aplicar esta regla al registrar reacciones y crear coincidencias.
+- [Chat](apps/api/src/modules/chat/chat.service.ts) usa `isBlocked` para impedir el envío, la consulta del historial y el marcado como leído cuando existe un bloqueo en cualquier sentido.
+- [Likes y matches](apps/api/src/modules/likes-matches/README.md) rechaza reacciones y oculta matches si existe un bloqueo en cualquier sentido.
 
 ## 4. Estado actual del proyecto
 
