@@ -40,3 +40,22 @@ Un bloqueo activo en cualquiera de los dos sentidos devuelve `403` al consultar 
 |---|---|---|---|
 | `GET` | `/api/v1/matches/:matchId/messages?cursor=&limit=` | Sí (`requireAuth`) | Devuelve el historial paginado de mensajes (`200 { messages, nextCursor }`) ordenados de más reciente a más antiguo (`limit` por defecto `30`, máximo `100`). Verifica pertenencia al match (`403`) y validez del `cursor` (`400`). |
 | `POST` | `/api/v1/matches/:matchId/messages/read` | Sí (`requireAuth`) | Marca como leídos los mensajes recibidos del match (`200 { matchId, updatedCount, readAt }`) y emite `message:read` por Socket.IO si el par está conectado. |
+
+
+## Evento adicional: match:new
+
+Evento emitido por el servidor cuando se genera un
+match mediante el módulo likes-matches.
+
+| Evento | Dirección | Payload |
+| --- | --- | --- |
+| match:new | Servidor a cliente | { matchId, userId } |
+
+Se emite a las salas privadas de ambos participantes
+después de confirmar la creación del match.
+
+El campo userId identifica al otro participante.
+
+El frontend debe escuchar este evento dentro del
+namespace /chat para actualizar el listado de matches
+y mostrar la notificación correspondiente.
