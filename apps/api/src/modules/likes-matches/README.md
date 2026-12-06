@@ -125,3 +125,48 @@ mecanismo de notificación de nuevos matches a ambos usuarios.
 - Plan de desarrollo del equipo, sección 8.4.
 - Definición del MVP de Esencia.
 - DIA-11: secuencia like-match.
+
+
+## Notificaciones de matches en tiempo real
+
+Cuando se genera un match mediante un LIKE recíproco,
+la API emite el evento `match:new` a ambos participantes
+utilizando la infraestructura existente de Socket.IO.
+
+### Contrato del evento
+
+- Namespace: `/chat`.
+- Evento: `match:new`.
+- Autenticación: JWT mediante el handshake.
+- Destinatarios: salas privadas de ambos usuarios.
+
+Payload:
+
+```json
+{
+  "matchId": "uuid-del-match",
+  "userId": "uuid-del-otro-usuario"
+}
+```
+
+El evento se emite después de confirmar la transacción
+de creación del match en PostgreSQL.
+
+### Consideraciones
+
+- Un LIKE sin reciprocidad no genera notificaciones.
+- Un PASS no genera notificaciones.
+- Las reacciones duplicadas no generan nuevos eventos.
+- Los usuarios ajenos al match no reciben el evento.
+- Los errores síncronos de emisión se registran sin
+  invalidar el match previamente guardado.
+- Los usuarios desconectados pueden consultar sus matches
+  posteriormente mediante GET /api/v1/matches.
+- No se garantiza la entrega persistente del evento.
+
+### Pruebas automatizadas
+
+Las pruebas de integración se encuentran en
+`apps/api/tests/chat.test.ts` y verifican la entrega
+del evento a ambos participantes, el aislamiento de
+usuarios ajenos y la prevención de eventos duplicados.
