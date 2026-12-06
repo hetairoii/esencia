@@ -86,6 +86,20 @@ En desarrollo se recomienda `docker compose up --build` desde la raíz del repos
 
 Define `SENTRY_DSN` en el entorno de la API (en Render, en las variables del servicio) y reinicia el proceso para activar el envío de excepciones HTTP inesperadas (`500`). Si se omite o queda vacía, la API funciona con sus logs habituales. Las respuestas de validación `400` y errores de negocio `4xx` no generan eventos en Sentry.
 
+## Logs de negocio
+
+Los cambios confirmados emiten eventos a nivel `info` con el identificador interno del usuario. Los eventos HTTP incluyen `requestId` para correlacionarlos con la petición. En Socket.IO, el envío se identifica por `matchId` y `messageId`, y la lectura por `matchId` y el número de mensajes actualizados.
+
+| Módulo | Eventos |
+| --- | --- |
+| Autenticación | `auth.account.registered`, `auth.session.started`, `auth.session.refreshed` |
+| Usuarios | `users.profile.saved`, `users.preferences.saved`, `users.account.deleted` |
+| Prompts | `profile.answers.saved` |
+| Safety | `safety.block.applied`, `safety.block.cleared`, `safety.report.created` |
+| Chat | `chat.message.sent`, `chat.messages.read` |
+
+Los eventos omiten credenciales, tokens, correos, contenido de perfiles, respuestas, mensajes y reportes. Una lectura repetida de chat con cero mensajes actualizados solo deja el registro HTTP cuando se solicita por esa vía. Discovery conserva el registro HTTP de método, ruta y estado. El cierre de sesión también se observa en el registro HTTP, ya que su respuesta idempotente se usa incluso si no había una sesión activa.
+
 ## Base de datos local
 
     docker compose up -d postgres redis        # desde la raíz del repositorio

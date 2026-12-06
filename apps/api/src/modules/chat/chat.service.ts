@@ -169,7 +169,10 @@ export async function sendMessage(senderId: string, input: SendMessageInput): Pr
     },
   });
 
-  logger.info({ userId: senderId, matchId: match.id, messageId: created.id }, "Mensaje de chat persistido");
+  logger.info(
+    { event: "chat.message.sent", userId: senderId, matchId: match.id, messageId: created.id },
+    "Mensaje de chat persistido",
+  );
 
   return {
     message: {
@@ -185,7 +188,7 @@ export async function sendMessage(senderId: string, input: SendMessageInput): Pr
 }
 
 /** Marca como leídos todos los mensajes recibidos pendientes en un match. */
-export async function markMessagesAsRead(userId: string, matchId: string): Promise<MarkReadResult> {
+export async function markMessagesAsRead(userId: string, matchId: string, requestId?: string): Promise<MarkReadResult> {
   const { peerUserId } = await getMatchForParticipant(matchId, userId);
   const readAt = new Date();
 
@@ -197,6 +200,13 @@ export async function markMessagesAsRead(userId: string, matchId: string): Promi
     },
     data: { readAt },
   });
+
+  if (updated.count > 0) {
+    logger.info(
+      { event: "chat.messages.read", userId, matchId, requestId, updatedCount: updated.count },
+      "Mensajes marcados como leídos",
+    );
+  }
 
   return {
     matchId,

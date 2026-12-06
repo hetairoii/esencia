@@ -35,7 +35,7 @@ chatRouter.post(
   requireAuth,
   wrap(async (req, res) => {
     const { matchId } = matchParamsSchema.parse(req.params);
-    const result = await chatService.markMessagesAsRead(req.userId!, matchId);
+    const result = await chatService.markMessagesAsRead(req.userId!, matchId, String(req.id));
 
     emitMessageRead(result.peerUserId, {
       matchId: result.matchId,
