@@ -3,6 +3,7 @@ import { Router } from "express";
 import { validateBody } from "../../lib/validate.js";
 import { likesLimiter } from "../../lib/rate-limit.js";
 import { requireAuth } from "../auth/auth.middleware.js";
+import { emitMatchCreated } from "../chat/chat.gateway.js";
 import {
   createLikeSchema,
   type CreateLikeInput,
@@ -24,6 +25,24 @@ likesRouter.post(
     try {
       const input = req.body as CreateLikeInput;
       const result = await createLike(req.userId!, input);
+      if (result.match) {
+        try {
+          emitMatchCreated(req.userId!, {
+            matchId: result.matchId,
+            userId: input.toUserId,
+          });
+
+          emitMatchCreated(input.toUserId, {
+            matchId: result.matchId,
+            userId: req.userId!,
+          });
+        } catch (err) {
+          req.log.warn(
+            { err, matchId: result.matchId },
+            "No se pudo emitir la notificación del match",
+          );
+        }
+      }
 
       req.log.info(
         {
