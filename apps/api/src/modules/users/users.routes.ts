@@ -33,6 +33,7 @@ usersRouter.delete(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       await deleteMyAccount(req.userId!);
+      req.log.info({ event: "users.account.deleted", requestId: req.id, userId: req.userId }, "Cuenta dada de baja");
       res.status(204).send();
     } catch (err) {
       next(err);
@@ -47,6 +48,7 @@ usersRouter.put(
     try {
       const data = upsertProfileSchema.parse(req.body);
       const profile = await upsertMyProfile(req.userId!, data);
+      req.log.info({ event: "users.profile.saved", requestId: req.id, userId: req.userId }, "Perfil guardado");
       res.status(200).json({ profile });
     } catch (err) {
       next(err);
@@ -61,6 +63,7 @@ usersRouter.put(
     try {
       const data = upsertPreferencesSchema.parse(req.body);
       const result = await upsertMyPreferences(req.userId!, data);
+      req.log.info({ event: "users.preferences.saved", requestId: req.id, userId: req.userId }, "Preferencias guardadas");
       res.status(200).json(result);
     } catch (err) {
       next(err);

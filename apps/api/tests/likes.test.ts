@@ -218,6 +218,24 @@ describe("Módulo likes-matches", () => {
       toUserId: alice.id,
       type: "LIKE",
     }).expect(404);
+    expect(await prisma.like.count({
+      where: { fromUserId: { in: [alice.id, bob.id] }, toUserId: { in: [alice.id, bob.id] } },
+    })).toBe(0);
+  });
+
+  it("impide completar un match recíproco hasta que se retire el bloqueo", async () => {
+    const alice = await createUser("Alice");
+    const bob = await createUser("Bob");
+    const aliceLike = { toUserId: bob.id, type: "LIKE" };
+    await postLike(bob.id, { toUserId: alice.id, type: "LIKE" }).expect(200);
+
+    const block = await prisma.block.create({ data: { blockerId: bob.id, blockedId: alice.id } });
+    await postLike(alice.id, aliceLike).expect(404);
+    expect((await getMatches(alice.id).expect(200)).body.matches).toEqual([]);
+
+    await prisma.block.delete({ where: { id: block.id } });
+    const result = await postLike(alice.id, aliceLike).expect(200);
+    expect(result.body).toMatchObject({ match: true, matchId: expect.any(String) });
   });
 
   it("registra un LIKE con respuesta citada y comentario", async () => {
@@ -523,4 +541,3 @@ describe("Módulo likes-matches", () => {
       await redis.del(aliceKey, bobKey);
     }
   });
-

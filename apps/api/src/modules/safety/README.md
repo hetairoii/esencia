@@ -69,8 +69,8 @@ de los dos sentidos. El tercer argumento permite consultar dentro de una transac
 | Módulo | Estado | Cómo aplica el bloqueo |
 | --- | --- | --- |
 | [Descubrimiento](../discovery/discovery.service.ts) | Implementado | Filtra los bloqueos enviados y recibidos al consultar perfiles y usa `isBlocked` para comprobar los candidatos antes de devolver el feed, incluidos los recuperados de la caché. |
-| [Chat](../chat/chat.service.ts) | Implementado para el envío | Antes de guardar un mensaje, `assertNotBlocked` consulta la tabla de bloqueos en ambos sentidos. |
-| [Likes y matches](../likes-matches/README.md) | Pendiente | Al implementar las reacciones, deberá impedir likes y nuevos matches entre cuentas con un bloqueo activo en cualquier sentido. |
+| [Chat](../chat/chat.service.ts) | Implementado | El envío, el historial y el marcado como leído verifican `isBlocked`. Las notificaciones de presencia filtran los matches bloqueados. |
+| [Likes y matches](../likes-matches/README.md) | Implementado | `isBlocked` se comprueba dentro de la transacción antes de registrar la reacción o crear el match. El listado oculta matches con bloqueo activo. |
 
 Para reproducir el caso con dos cuentas activas, A bloquea a B y B bloquea a A.
 Si A retira su bloqueo, la consulta sigue devolviendo `true`. Cuando B también

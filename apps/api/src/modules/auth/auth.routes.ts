@@ -48,6 +48,7 @@ authRouter.post(
   wrap(async (req, res) => {
     const result = await authService.register(req.body as RegisterInput);
     setRefreshCookie(res, result);
+    req.log.info({ event: "auth.account.registered", requestId: req.id, userId: result.user.id }, "Cuenta registrada");
     res.status(201).json(body(result));
   }),
 );
@@ -59,6 +60,7 @@ authRouter.post(
   wrap(async (req, res) => {
     const result = await authService.login(req.body as LoginInput);
     setRefreshCookie(res, result);
+    req.log.info({ event: "auth.session.started", requestId: req.id, userId: result.user.id }, "Sesión iniciada");
     res.status(200).json(body(result));
   }),
 );
@@ -69,6 +71,7 @@ authRouter.post(
     try {
       const result = await authService.refresh(req.cookies?.[REFRESH_COOKIE]);
       setRefreshCookie(res, result);
+      req.log.info({ event: "auth.session.refreshed", requestId: req.id, userId: result.user.id }, "Sesión renovada");
       res.status(200).json(body(result));
     } catch (err) {
       clearRefreshCookie(res);
