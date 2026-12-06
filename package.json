@@ -12,8 +12,5 @@
   },
   "allowScripts": {
     "puppeteer@19.11.1": true
-  },
-  "dependencies": {
-    "@sentry/node": "^11.23.0"
   }
 }
