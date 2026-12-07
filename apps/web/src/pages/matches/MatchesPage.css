@@ -1,0 +1,109 @@
+/* MATCHES */
+.matches-toolbar h2 {
+  font-size: 22px;
+  margin: 0 0 4px;
+}
+
+.matches-toolbar p {
+  font-size: 12px;
+  color: #8b8088;
+  margin: 0;
+}
+
+.search-control {
+  border: 1px solid #e4dcda;
+}
+
+.search-control input {
+  border: 0;
+  outline: 0;
+  font-size: 12px;
+  padding: 13px 0;
+  min-width: 0;
+  width: 100%;
+  background: transparent;
+}
+
+.match-card {
+  border: 1px solid #ebe4e0;
+  transition: transform .2s,box-shadow .2s;
+}
+
+.match-card:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--shadow);
+}
+
+.match-card-arrow {
+  border: 1px solid #e7dfe0;
+}
+
+.match-card h3 {
+  font-size: 30px;
+  margin: 7px 0 2px;
+}
+
+.match-card h3 span {
+  font: italic 24px var(--serif);
+  color: #a78c8c;
+}
+
+.match-card-quote {
+  font: italic 18px/1.45 var(--serif);
+}
+
+.match-interests .interest-tag {
+  padding: 6px 9px;
+  font-size: 9px;
+}
+
+.match-card-bottom {
+  border-top: 1px solid #eee5e0;
+}
+
+.match-card-bottom>span {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #95888f;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.match-card-bottom>span>svg {
+  flex: none;
+}
+
+.match-card-bottom>span::first-letter {
+  color: #9d5464;
+}
+
+.matches-quote-banner>span {
+  font-size: 35px;
+  color: #a288ac;
+}
+
+.matches-quote-banner p {
+  flex: 1;
+  font: italic 19px/1.4 var(--serif);
+  color: #59465d;
+  margin: 0;
+}
+
+.matches-quote-banner a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 740;
+  color: #6e5772;
+  font-size: 11px;
+}
+
+/* Estilos de clases semánticas con estados dinámicos en React. */
+.match-interests .interest-tag {
+  padding: 6px 9px;
+  font-size: 9px;
+}

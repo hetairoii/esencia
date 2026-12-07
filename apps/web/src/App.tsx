@@ -1,73 +1,75 @@
-import { useEffect, useState } from "react";
-import { getHealth, getReady, API_URL, type ReadyResponse } from "./api/client.js";
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { ExperienceProvider, useExperience } from './context/ExperienceContext';
+import { AppShell } from './components/layout/AppShell';
+import { ToastStack } from './components/ui';
 
-type Status = "pending" | "ok" | "down";
+import { LandingPage } from './pages/landing/LandingPage';
+import { LoginPage } from './pages/auth/LoginPage';
+import { RegisterPage } from './pages/auth/RegisterPage';
+import { OnboardingPage } from './pages/onboarding/OnboardingPage';
+import { DiscoveryPage } from './pages/discovery/DiscoveryPage';
+import { MatchesPage } from './pages/matches/MatchesPage';
+import { ChatPage } from './pages/chat/ChatPage';
+import { ProfilePage } from './pages/profile/ProfilePage';
+import { SettingsPage } from './pages/settings/SettingsPage';
+import { StatusPage } from './pages/status/StatusPage';
 
-/**
- * Página de estado del esqueleto de la Fase 1: demuestra el flujo completo
- * frontend → backend/API → persistencia/caché exigido por el 1.er corte de
- * revisión (docs/referencia/proyectoNube.md, sección 8). Las pantallas reales
- * del producto (registro, perfil, descubrimiento, chat) se construyen a
- * partir del Sprint 1 (docs/07-plan-trabajo.md).
- */
-export default function App() {
-  const [apiStatus, setApiStatus] = useState<Status>("pending");
-  const [ready, setReady] = useState<ReadyResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
+/** Protege la navegación del prototipo. La autorización real corresponde a la API. */
+function ProtectedRoute() {
+  const { user } = useExperience();
+  const location = useLocation();
 
-  useEffect(() => {
-    getHealth()
-      .then(() => setApiStatus("ok"))
-      .catch((err: Error) => {
-        setApiStatus("down");
-        setError(err.message);
-      });
+  if (!user) {
+    return <Navigate to="/ingresar" replace state={{ from: location.pathname }} />;
+  }
 
-    getReady()
-      .then(setReady)
-      .catch(() => {
-        /* /ready puede no estar disponible aún; no es crítico para esta vista */
-      });
-  }, []);
+  if (!user.onboardingComplete && location.pathname !== '/onboarding') {
+    return <Navigate to="/onboarding" replace />;
+  }
 
+  return <Outlet />;
+}
+
+/** Redirige las rutas inexistentes según el estado del usuario local. */
+function UnknownRouteRedirect() {
+  const { user } = useExperience();
+  const destination = !user ? '/' : user.onboardingComplete ? '/descubrir' : '/onboarding';
+  return <Navigate to={destination} replace />;
+}
+
+function ApplicationRoutes() {
   return (
-    <main className="page">
-      <h1>
-        Esencia<span className="accent">.</span>
-      </h1>
-      <p className="muted">Conecta por lo que dices, no por cómo te ves.</p>
+    <Routes>
+      <Route path="/" element={<LandingPage />} />
+      <Route path="/ingresar" element={<LoginPage />} />
+      <Route path="/registro" element={<RegisterPage />} />
 
-      <section className="card">
-        <h2>Estado del sistema</h2>
-        <p className="muted">
-          Verificación en vivo del flujo Frontend → Backend/API, consumiendo{" "}
-          <code>{API_URL}/api/v1/health</code>.
-        </p>
+      {/* Diagnóstico técnico solo en desarrollo: no se presenta como sección pública. */}
+      {import.meta.env.DEV && <Route path="/estado" element={<StatusPage />} />}
 
-        <div className="status-row">
-          <span className={`dot ${apiStatus}`} />
-          <span>API: {apiStatus === "pending" ? "verificando…" : apiStatus === "ok" ? "en línea" : "sin respuesta"}</span>
-        </div>
+      <Route element={<ProtectedRoute />}>
+        <Route path="/onboarding" element={<OnboardingPage />} />
+        <Route element={<AppShell />}>
+          <Route path="/descubrir" element={<DiscoveryPage />} />
+          <Route path="/matches" element={<MatchesPage />} />
+          <Route path="/chat/:matchId" element={<ChatPage />} />
+          <Route path="/perfil" element={<ProfilePage />} />
+          <Route path="/ajustes" element={<SettingsPage />} />
+        </Route>
+      </Route>
 
-        {ready && (
-          <>
-            <div className="status-row">
-              <span className={`dot ${ready.dependencies.database === "ok" ? "ok" : "down"}`} />
-              <span>Base de datos (PostgreSQL): {ready.dependencies.database}</span>
-            </div>
-            <div className="status-row">
-              <span className={`dot ${ready.dependencies.redis === "ok" ? "ok" : "down"}`} />
-              <span>Caché (Redis): {ready.dependencies.redis}</span>
-            </div>
-          </>
-        )}
+      <Route path="*" element={<UnknownRouteRedirect />} />
+    </Routes>
+  );
+}
 
-        {error && <p className="muted">Detalle: {error}</p>}
-      </section>
-
-      <p className="muted" style={{ marginTop: "2rem" }}>
-        Ver la documentación completa del proyecto en <code>docs/</code> del repositorio.
-      </p>
-    </main>
+export default function App() {
+  return (
+    <BrowserRouter>
+      <ExperienceProvider>
+        <ApplicationRoutes />
+        <ToastStack />
+      </ExperienceProvider>
+    </BrowserRouter>
   );
 }

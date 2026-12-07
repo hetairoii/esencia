@@ -1,0 +1,129 @@
+/* SETTINGS */
+.setting-group {
+  border: 1px solid var(--border);
+}
+
+.setting-group-head h2 {
+  font-size: 20px;
+  margin: 0 0 2px;
+}
+
+.setting-group-head p {
+  font-size: 11px;
+  color: #998e94;
+  margin: 0;
+}
+
+.setting-line {
+  border-top: 1px solid #f0e8e4;
+}
+
+.setting-line>div {
+  display: grid;
+  gap: 5px;
+}
+
+.setting-line strong {
+  font-size: 12px;
+  color: #4c414b;
+}
+
+.setting-line span {
+  font-size: 11px;
+  color: #9a8f97;
+}
+
+.setting-line>svg {
+  color: #b1a2ac;
+}
+
+.setting-line .setting-check {
+  color: #62a588;
+}
+
+.setting-line .button {
+  font-size: 11px;
+  padding: 11px 12px;
+}
+
+.switch {
+  flex: 0 0 48px;
+}
+
+.switch input {
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.switch>span {
+  display: block;
+  position: absolute;
+  inset: 0;
+  background: #d7cfd0;
+  border-radius: 30px;
+  transition: background .2s;
+}
+
+.switch>span:after {
+  content: "";
+  display: block;
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform .2s;
+}
+
+.switch input:checked+span {
+  background: #e68e6d;
+}
+
+.switch input:checked+span:after {
+  transform: translateX(21px);
+}
+
+.switch input:focus-visible+span {
+  outline: 3px solid #f3bd8e;
+  outline-offset: 3px;
+}
+
+.settings-art {
+  text-shadow: 0 0 44px #e58aa26e;
+}
+
+.settings-side h2 {
+  font: italic 31px/1.23 var(--serif);
+  letter-spacing: -.035em;
+  margin: 14px 0;
+}
+
+.settings-side p {
+  font-size: 11px;
+  color: #c3b4c2;
+  line-height: 1.9;
+}
+
+.settings-side>span {
+  font-size: 9px;
+  letter-spacing: .13em;
+  color: #cca3ae;
+  font-weight: 800;
+}
+
+.settings-system-link {
+  border-top: 1px solid #5b4658;
+}
+
+.settings-system-link svg:last-child {
+  margin-left: auto;
+}
+
+/* Estilos de clases semánticas con estados dinámicos en React. */
+.setting-line .button {
+  font-size: 11px;
+  padding: 11px 12px;
+}
