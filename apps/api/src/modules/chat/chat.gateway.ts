@@ -53,6 +53,16 @@ export function matchRoom(matchId: string): string {
 export function emitMessageRead(peerUserId: string, payload: { matchId: string; readerId: string; readAt: string }) {
   activeChatNs?.to(userRoom(peerUserId)).emit("message:read", payload);
 }
+/** Notifica a un usuario cuando se crea un nuevo match. */
+export function emitMatchCreated(
+  recipientUserId: string,
+  payload: {
+    matchId: string;
+    userId: string;
+  },
+): void {
+  activeChatNs?.to(userRoom(recipientUserId)).emit("match:new", payload);
+}
 
 function extractHandshakeToken(socket: Socket): string | null {
   const authToken = socket.handshake.auth?.token;

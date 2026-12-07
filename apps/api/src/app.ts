@@ -18,6 +18,7 @@ import { safetyRouter } from "./modules/safety/safety.routes.js";
 import type { NodeClient } from "@sentry/node";
 import { discoveryRouter } from "./modules/discovery/discovery.routes.js";
 import { chatRouter } from "./modules/chat/chat.routes.js";
+import { likesRouter } from "./modules/likes-matches/likes.routes.js";
 
 /**
  * Configuración de Express. Separado de index.ts para poder importar `app`
@@ -82,6 +83,7 @@ export function createApp(
   app.use("/api/v1", safetyRouter);
   app.use("/api/v1", discoveryRouter);
   app.use("/api/v1", chatRouter);
+  app.use("/api/v1", likesRouter);
 
   // A medida que se implementen los módulos (docs/07-plan-trabajo.md),
   // sus routers se montan aquí, por ejemplo:

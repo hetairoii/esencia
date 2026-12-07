@@ -94,6 +94,132 @@ describe("Módulo chat (Socket.IO /chat + Redis adapter + POST read)", () => {
     await redis.quit().catch(() => undefined);
   });
 
+  it("notifica a ambos usuarios cuando se genera un match recíproco", async () => {
+    const alice = await registerUser("match-alice@example.com");
+    const bob = await registerUser("match-bob@example.com");
+
+    const aliceSocket = await connectChatSocket(baseUrl, alice.accessToken);
+    openSockets.push(aliceSocket);
+
+    const bobSocket = await connectChatSocket(baseUrl, bob.accessToken);
+    openSockets.push(bobSocket);
+
+    await request(app)
+      .post("/api/v1/likes")
+      .set("Authorization", `Bearer ${alice.accessToken}`)
+      .send({
+        toUserId: bob.id,
+        type: "LIKE",
+      })
+      .expect(200);
+
+    const aliceNotification = waitForEvent<{
+      matchId: string;
+      userId: string;
+    }>(aliceSocket, "match:new");
+
+    const bobNotification = waitForEvent<{
+      matchId: string;
+      userId: string;
+    }>(bobSocket, "match:new");
+
+    const response = await request(app)
+      .post("/api/v1/likes")
+      .set("Authorization", `Bearer ${bob.accessToken}`)
+      .send({
+        toUserId: alice.id,
+        type: "LIKE",
+      })
+      .expect(200);
+
+    expect(response.body.match).toBe(true);
+
+    const [aliceEvent, bobEvent] = await Promise.all([
+      aliceNotification,
+      bobNotification,
+    ]);
+
+    expect(aliceEvent).toEqual({
+      matchId: response.body.matchId,
+      userId: bob.id,
+    });
+
+    expect(bobEvent).toEqual({
+      matchId: response.body.matchId,
+      userId: alice.id,
+    });
+  });
+
+  it("solo notifica matches reales a sus participantes y evita duplicados", async () => {
+    const alice = await registerUser("notify-alice@example.com");
+    const bob = await registerUser("notify-bob@example.com");
+    const charlie = await registerUser("notify-charlie@example.com");
+
+    const aliceSocket = await connectChatSocket(baseUrl, alice.accessToken);
+    openSockets.push(aliceSocket);
+
+    const bobSocket = await connectChatSocket(baseUrl, bob.accessToken);
+    openSockets.push(bobSocket);
+
+    const charlieSocket = await connectChatSocket(baseUrl, charlie.accessToken);
+    openSockets.push(charlieSocket);
+
+    const aliceEvents: unknown[] = [];
+    const bobEvents: unknown[] = [];
+    const charlieEvents: unknown[] = [];
+
+    aliceSocket.on("match:new", (event) => aliceEvents.push(event));
+    bobSocket.on("match:new", (event) => bobEvents.push(event));
+    charlieSocket.on("match:new", (event) => charlieEvents.push(event));
+
+    const react = (token: string, toUserId: string, type: string) =>
+      request(app)
+        .post("/api/v1/likes")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ toUserId, type });
+
+    // Un LIKE sin reciprocidad no genera notificaciones.
+    await react(alice.accessToken, bob.id, "LIKE").expect(200);
+
+    // Un PASS tampoco genera notificaciones.
+    await react(charlie.accessToken, alice.id, "PASS").expect(200);
+
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(aliceEvents).toHaveLength(0);
+    expect(bobEvents).toHaveLength(0);
+    expect(charlieEvents).toHaveLength(0);
+
+    // El LIKE recíproco genera un match.
+    const aliceNotification = waitForEvent(aliceSocket, "match:new");
+    const bobNotification = waitForEvent(bobSocket, "match:new");
+
+    const response = await react(
+      bob.accessToken,
+      alice.id,
+      "LIKE",
+    ).expect(200);
+
+    expect(response.body.match).toBe(true);
+
+    await Promise.all([aliceNotification, bobNotification]);
+
+    // Una reacción duplicada no debe generar otro evento.
+    await react(bob.accessToken, alice.id, "LIKE").expect(409);
+
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(aliceEvents).toEqual([
+      { matchId: response.body.matchId, userId: bob.id },
+    ]);
+
+    expect(bobEvents).toEqual([
+      { matchId: response.body.matchId, userId: alice.id },
+    ]);
+
+    expect(charlieEvents).toHaveLength(0);
+  });
+
   it("conecta el adaptador de Redis en Socket.IO y rechaza handshakes sin JWT válido", async () => {
     expect(chatHandle.redisAdapterEnabled).toBe(true);
 
@@ -183,6 +309,34 @@ describe("Módulo chat (Socket.IO /chat + Redis adapter + POST read)", () => {
     const blockedErrPromise = waitForEvent<{ code: string }>(aliceSocket, "error");
     aliceSocket.emit("message:send", { matchId, body: "Hola?" });
     expect((await blockedErrPromise).code).toBe("FORBIDDEN");
+  });
+
+  it("impide acceder por ID al historial y marcar como leído en ambos sentidos de un bloqueo", async () => {
+    const alice = await registerUser("alice-block@example.com");
+    const bob = await registerUser("bob-block@example.com");
+    const matchId = await createMatch(alice.id, bob.id);
+    const message = await prisma.message.create({
+      data: { matchId, senderId: alice.id, body: "Mensaje anterior al bloqueo" },
+    });
+    const block = await prisma.block.create({ data: { blockerId: alice.id, blockedId: bob.id } });
+    const path = `/api/v1/matches/${matchId}/messages`;
+
+    for (const { accessToken } of [alice, bob]) {
+      await request(app).get(path).set("Authorization", `Bearer ${accessToken}`).expect(403);
+      await request(app).post(`${path}/read`).set("Authorization", `Bearer ${accessToken}`).expect(403);
+    }
+
+    const bobSocket = await connectChatSocket(baseUrl, bob.accessToken);
+    openSockets.push(bobSocket);
+    const rejected = waitForEvent<{ code: string }>(bobSocket, "error");
+    bobSocket.emit("message:read", { matchId });
+    expect((await rejected).code).toBe("FORBIDDEN");
+    expect((await prisma.message.findUniqueOrThrow({ where: { id: message.id } })).readAt).toBeNull();
+
+    await prisma.block.delete({ where: { id: block.id } });
+    await request(app).get(path).set("Authorization", `Bearer ${bob.accessToken}`).expect(200);
+    const read = await request(app).post(`${path}/read`).set("Authorization", `Bearer ${bob.accessToken}`).expect(200);
+    expect(read.body.updatedCount).toBe(1);
   });
 
   it("marca mensajes como leídos vía POST /matches/:matchId/messages/read y emite por socket", async () => {
