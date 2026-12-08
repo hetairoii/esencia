@@ -4,12 +4,15 @@ import { Icon } from '../../../components/ui';
 import type { LandingInterest } from '../types';
 import { landingStories } from '../landingStories';
 
+
 interface LandingFinalCallToActionProps {
   activeInterest: LandingInterest | null;
+  user: boolean;
 }
 
 export function LandingFinalCallToAction({
   activeInterest,
+  user,
 }: LandingFinalCallToActionProps) {
   const story = landingStories[activeInterest ?? 'conversaciones'];
 
@@ -156,7 +159,7 @@ export function LandingFinalCallToAction({
         </p>
 
         <Link
-          to="/registro"
+          to={user ? "/descubrir" : "/registro"}
           className="
             inline-flex items-center justify-center gap-3
             rounded-[14px] bg-[#211a20]
@@ -171,7 +174,7 @@ export function LandingFinalCallToAction({
             focus-visible:outline-[#211a20]
           "
         >
-          Empieza tu historia
+          {user ? "Continuar mi historia" : "Empieza tu historia"}
           <Icon name="arrow-up-right" size={20} />
         </Link>
       </div>

@@ -22,7 +22,9 @@ export function LandingHero({ user, activeInterest, onInterestChange }: LandingH
         </h1>
         <p>Esencia abre la puerta a conexiones que nacen de lo que escribes, de cómo piensas y de lo que te mueve. Aquí no gana la foto más rápida, sino la historia que despierta curiosidad.</p>
         <div className="hero-actions flex gap-[12px] flex-wrap">
-          <Link className="button button-accent button-large inline-flex justify-center items-center gap-[12px] font-[750] leading-[1.35] whitespace-nowrap p-[17px_22px] text-[14px] rounded-[14px] bg-[color:var(--accent)] text-[color:#1f1516] shadow-[0_9px_23px_#ed775020]" to={user ? '/descubrir' : '/registro'}>Empieza tu historia <Icon name="arrow-up-right" size={19} />
+          <Link className="button button-accent button-large inline-flex justify-center items-center gap-[12px] font-[750] leading-[1.35] whitespace-nowrap p-[17px_22px] text-[14px] rounded-[14px] bg-[color:var(--accent)] text-[color:#1f1516] shadow-[0_9px_23px_#ed775020]" to={user ? '/descubrir' : '/registro'}>
+  {user ? "Continuar mi historia" : "Empieza tu historia"}
+  <Icon name="arrow-up-right" size={19} />
           </Link>
         </div>
         <div className="hero-trust flex gap-[26px] mt-[38px] text-[color:#d4c3ca] text-[12px]">

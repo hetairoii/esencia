@@ -101,7 +101,7 @@ export function DiscoveryPage() {
     </div>
     {store.discoveryPaused ? <EmptyState icon="pause" title="Tomaste una pausa" description="El descubrimiento está pausado desde tus ajustes. Vuelve a activarlo cuando quieras continuar." action={<Link className="button button-dark rounded-[13px] inline-flex justify-center items-center gap-[12px] p-[12px_18px] font-[750] text-[13.5px] leading-[1.35] whitespace-nowrap bg-[color:var(--ink)] text-[color:white]" to="/ajustes">Ir a ajustes <Icon name="arrow-right" size={17} />
     </Link>} /> : !active ? <EmptyState icon="quote" title="Llegaste al final... por ahora." description="Por ahora no hay más perfiles que cumplan tus preferencias. Puedes revisar tus preferencias de búsqueda." action={<div className="empty-actions flex justify-center gap-[11px] flex-wrap">
-      <Link to="/onboarding?edit=1" className="button button-outline rounded-[13px] inline-flex justify-center items-center gap-[12px] p-[12px_18px] font-[750] text-[13.5px] leading-[1.35] whitespace-nowrap bg-[color:white] text-[color:var(--ink)] border-[color:#e1d9d6]">
+      <Link to="/onboarding?edit=1&step=4&from=descubrir" className="button button-outline rounded-[13px] inline-flex justify-center items-center gap-[12px] p-[12px_18px] font-[750] text-[13.5px] leading-[1.35] whitespace-nowrap bg-[color:white] text-[color:var(--ink)] border-[color:#e1d9d6]">
         <Icon name="sliders" size={18} /> Mis preferencias</Link>
     </div>} /> : <div className="discovery-layout grid grid-cols-[minmax(0,1fr)_285px] gap-[25px] items-start">
       <section className="discovery-card bg-[color:#fffdfb] rounded-[24px] shadow-[var(--shadow)] overflow-hidden" key={active.id}>
@@ -172,7 +172,7 @@ export function DiscoveryPage() {
             <p>Puedes reportar o bloquear cualquier perfil. El respeto siempre va primero.</p>
           </div>
         </div>
-        <Link className="discover-pref-link flex items-center gap-[10px] bg-[color:#f0eae7] p-[16px] rounded-[13px] text-[color:#7c6674] text-[12px] font-[700]" to="/onboarding?edit=1">
+        <Link className="discover-pref-link flex items-center gap-[10px] bg-[color:#f0eae7] p-[16px] rounded-[13px] text-[color:#7c6674] text-[12px] font-[700]" to="/onboarding?edit=1&step=4&from=descubrir">
           <Icon name="sliders" size={19} /> Ajustar mis preferencias <Icon name="arrow-up-right" size={17} />
         </Link>
       </aside>

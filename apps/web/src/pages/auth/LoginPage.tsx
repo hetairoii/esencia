@@ -1,14 +1,13 @@
 
 import { useState, type FormEvent } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
-
+import { Link, useNavigate } from "react-router-dom";
 import { AuthLayout } from "../../components/layout/AuthLayout";
 import { Icon } from "../../components/ui";
 import { useExperience } from "../../context/ExperienceContext";
 
 
 export function LoginPage() {
-  const { login, user, initializing } = useExperience();
+  const { login, initializing } = useExperience();
   const navigate = useNavigate();
 
   // Datos de acceso
@@ -49,16 +48,6 @@ export function LoginPage() {
       >
         Verificando tu sesión...
       </div>
-    );
-  }
-
-  // Si ya inició sesión, redirigir a la aplicación
-  if (user) {
-    return (
-      <Navigate
-        to={user.onboardingComplete ? "/descubrir" : "/onboarding"}
-        replace
-      />
     );
   }
 

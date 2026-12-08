@@ -17,7 +17,7 @@ export function ProfilePage() {
         </h1>
         <p>Así es como otras personas conocerían tu mundo, sin necesidad de una fotografía.</p>
       </div>
-      <Link to="/onboarding?edit=1" className="button button-dark rounded-[13px] inline-flex justify-center items-center gap-[12px] p-[12px_18px] font-[750] text-[13.5px] leading-[1.35] whitespace-nowrap bg-[color:var(--ink)] text-[color:white]">
+      <Link to="/onboarding?edit=1&from=perfil" className="button button-dark rounded-[13px] inline-flex justify-center items-center gap-[12px] p-[12px_18px] font-[750] text-[13.5px] leading-[1.35] whitespace-nowrap bg-[color:var(--ink)] text-[color:white]">
         <Icon name="edit" size={17} /> Editar mi perfil</Link>
     </div>
     <div className="profile-layout grid grid-cols-[minmax(0,1fr)_300px] gap-[22px]">
@@ -77,7 +77,7 @@ export function ProfilePage() {
             <span>Género</span>
             <strong>{labels[preferences.lookingForGender] || preferences.lookingForGender}</strong>
           </div>
-          <Link to="/onboarding?edit=1" className="preference-edit flex items-center justify-between text-[color:#a96e56] text-[12px] font-[770] mt-[17px]">Cambiar preferencias <Icon name="arrow-up-right" size={17} />
+          <Link to="/onboarding?edit=1&step=4&from=perfil" className="preference-edit flex items-center justify-between text-[color:#a96e56] text-[12px] font-[770] mt-[17px]">Cambiar preferencias <Icon name="arrow-up-right" size={17} />
           </Link>
         </div>
         <div className="profile-side-quote rounded-[18px] p-[30px] bg-[color:#2e2630] text-[color:#fff4ef]">“Las mejores partes de ti no caben en una imagen.”<span>— Esencia</span>

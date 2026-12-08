@@ -72,7 +72,35 @@ export function OnboardingPage() {
 
   const isEdit = params.get("edit") === "1";
 
-  const [step, setStep] = useState(0);
+  const from = params.get("from");
+
+  const returnTo =
+    from === "descubrir"
+      ? "/descubrir"
+      : from === "ajustes"
+        ? "/ajustes"
+        : "/perfil";
+
+
+  const [step, setStep] = useState(() => {
+    // Los usuarios nuevos siempre comienzan por la etapa 01.
+    if (!isEdit) return 0;
+
+    // Los perfiles existentes pueden abrir una etapa específica.
+    // Por ejemplo: /onboarding?edit=1&step=4
+    const requestedStep = Number(params.get("step"));
+
+    if (
+      Number.isInteger(requestedStep) &&
+      requestedStep >= 1 &&
+      requestedStep <= 4
+    ) {
+      return requestedStep - 1;
+    }
+
+    return 0;
+  });
+
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -133,8 +161,8 @@ export function OnboardingPage() {
       ...current,
       interests: current.interests.includes(value)
         ? current.interests.filter(
-            (interest) => interest !== value
-          )
+          (interest) => interest !== value
+        )
         : current.interests.length >= 10
           ? current.interests
           : [...current.interests, value],
@@ -151,14 +179,14 @@ export function OnboardingPage() {
         (answer) => answer.promptId === promptId
       )
         ? current.answers.filter(
-            (answer) => answer.promptId !== promptId
-          )
+          (answer) => answer.promptId !== promptId
+        )
         : current.answers.length >= 5
           ? current.answers
           : [
-              ...current.answers,
-              { promptId, answer: "" },
-            ],
+            ...current.answers,
+            { promptId, answer: "" },
+          ],
     }));
   };
 
@@ -195,9 +223,8 @@ export function OnboardingPage() {
       step === 1 &&
       form.bio.trim().length < 300
     ) {
-      return `Tu biografía necesita ${
-        300 - form.bio.trim().length
-      } caracteres más para ser descubrible.`;
+      return `Tu biografía necesita ${300 - form.bio.trim().length
+        } caracteres más para ser descubrible.`;
     }
 
     if (step === 2) {
@@ -290,10 +317,12 @@ export function OnboardingPage() {
       );
 
       // Navegar cuando el servidor confirme el guardado.
+
       navigate(
-        isEdit ? "/perfil" : "/descubrir",
+        isEdit ? returnTo : "/descubrir",
         { replace: true }
       );
+
     } catch (err) {
       setError(
         err instanceof Error
@@ -318,7 +347,7 @@ export function OnboardingPage() {
 
         {isEdit && (
           <Link
-            to="/perfil"
+            to={returnTo}
             className="onboard-exit flex items-center gap-[6px] text-[12px]"
           >
             <Icon name="x" size={17} />
@@ -364,17 +393,24 @@ export function OnboardingPage() {
               <button
                 key={item.eyebrow}
                 type="button"
-                className={`stage-item ${
-                  index === step ? "current" : ""
-                } ${
-                  index < step ? "completed" : ""
-                }`}
+                className={`stage-item ${index === step ? "current" : ""
+                  } ${index < step ? "completed" : ""
+                  }`}
+
                 onClick={() => {
-                  if (index < step && !saving) {
+                  // Al editar, todas las etapas son accesibles.
+                  // En el registro inicial se mantiene el orden obligatorio.
+                  if (!saving && (isEdit || index < step)) {
                     setStep(index);
                     setError("");
+
+                    window.scrollTo({
+                      top: 0,
+                      behavior: "smooth",
+                    });
                   }
                 }}
+
               >
                 <span>
                   {index < step ? (
@@ -619,8 +655,8 @@ export function OnboardingPage() {
                         {form.interests.includes(
                           interest.name
                         ) && (
-                          <Icon name="check" size={14} />
-                        )}
+                            <Icon name="check" size={14} />
+                          )}
                         {" "}
                         {interest.name}
                       </Tag>
@@ -650,9 +686,8 @@ export function OnboardingPage() {
 
                       return (
                         <div
-                          className={`prompt-picker-card ${
-                            answer ? "prompt-picked" : ""
-                          }`}
+                          className={`prompt-picker-card ${answer ? "prompt-picked" : ""
+                            }`}
                           key={prompt.id}
                         >
                           <button
@@ -838,7 +873,7 @@ export function OnboardingPage() {
                   type="submit"
                   disabled={
                     saving ||
-                    (step === 2 && catalogsLoading)
+                    ((step === 2 || step === 3) && catalogsLoading)
                   }
                 >
                   {saving

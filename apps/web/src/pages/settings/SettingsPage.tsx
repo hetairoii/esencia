@@ -204,7 +204,7 @@ export function SettingsPage() {
               </div>
 
               <Link
-                to="/onboarding?edit=1"
+                to="/onboarding?edit=1&from=ajustes"
                 className="text-link"
               >
                 Editar
