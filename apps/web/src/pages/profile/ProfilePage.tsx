@@ -1,11 +1,10 @@
 import { Link } from 'react-router-dom';
 import { Badge, Icon, Tag } from '../../components/ui';
 import { useExperience } from '../../context/ExperienceContext';
-import { PROMPTS } from '../../data/sampleProfiles';
 
 const labels: Record<string, string> = { relacion_seria: 'Una relación seria', conocer_personas: 'Conocer personas sin prisa', amistad: 'Amistad y conexión', no_lo_se: 'Descubrirlo en el camino', mujer: 'Mujer', hombre: 'Hombre', no_binario: 'No binario', otro: 'Otro', todos: 'Todos los géneros' };
 export function ProfilePage() {
-  const { user, store } = useExperience();
+  const { user, store, prompts } = useExperience();
   if (!user) return null;
   const { profile, preferences } = user;
   const isReady = profile.bio.trim().length >= 300 && profile.answers.filter(a => a.answer.trim()).length >= 3 && Boolean(preferences);
@@ -47,7 +46,7 @@ export function ProfilePage() {
           <Icon name="quote" size={18} /> ENTRE LÍNEAS</span>
         <div className="profile-answers mt-[11px]">{profile.answers.filter(a => a.answer.trim()).map(a =>
           <div className="profile-answer p-[17px_0]" key={a.promptId}>
-            <h3>{PROMPTS.find(p => p.id === a.promptId)?.text || 'Una pregunta especial'}</h3>
+            <h3>{prompts.find(p => p.id === a.promptId)?.text || 'Una pregunta especial'}</h3>
             <p>“{a.answer}”</p>
           </div>)}</div>
       </section>

@@ -52,6 +52,7 @@ export type Match = {
   personId: string;
   createdAt: string;
   prompt: string;
+  unreadCount?: number;
 };
 
 export type ChatMessage = {

@@ -6,8 +6,9 @@ import { AuthLayout } from "../../components/layout/AuthLayout";
 import { Icon } from "../../components/ui";
 import { useExperience } from "../../context/ExperienceContext";
 
+
 export function LoginPage() {
-  const { login, user, store } = useExperience();
+  const { login, user, initializing } = useExperience();
   const navigate = useNavigate();
 
   // Datos de acceso
@@ -18,27 +19,17 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
 
-  // Evitar que usuarios autenticados regresen al login.
-  if (user) {
-    return (
-      <Navigate
-        to={user.onboardingComplete ? "/descubrir" : "/onboarding"}
-        replace
-      />
-    );
-  }
-
+  // Iniciar sesión con el backend
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
 
     try {
-      await login(email, password);
+      const onboardingComplete = await login(email, password);
 
       navigate(
-        store.account?.onboardingComplete
-          ? "/descubrir"
-          : "/onboarding"
+        onboardingComplete ? "/descubrir" : "/onboarding",
+        { replace: true }
       );
     } catch (err) {
       setError(
@@ -48,6 +39,31 @@ export function LoginPage() {
       );
     }
   };
+
+  // Esperar mientras se recupera la sesión del servidor
+  if (initializing) {
+    return (
+      <div
+        role="status"
+        className="min-h-screen grid place-items-center"
+      >
+        Verificando tu sesión...
+      </div>
+    );
+  }
+
+  // Si ya inició sesión, redirigir a la aplicación
+  if (user) {
+    return (
+      <Navigate
+        to={user.onboardingComplete ? "/descubrir" : "/onboarding"}
+        replace
+      />
+    );
+  }
+
+  // A partir de aquí comienza el diseño del login
+
 
   return (
     <AuthLayout

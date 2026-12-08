@@ -17,8 +17,73 @@ export function DiscoveryPage() {
   const [matched, setMatched] = useState<Person | null>(null);
   const candidates = discoverable;
   const active = candidates[0];
-  const react = (type: 'LIKE' | 'PASS', answerId?: string, body?: string) => { if (!active) return; try { const outcome = reactTo({ personId: active.id, type, ...(answerId ? { answerId } : {}), ...(body ? { comment: body } : {}) }); if (outcome.isMatch) setMatched(outcome.person); setCommentOpen(false); setSelectedAnswer(''); setComment(''); } catch (err) { notify('No se pudo registrar la reacción', err instanceof Error ? err.message : 'Inténtalo de nuevo.', 'warning'); } };
-  const submitSafety = () => { if (!active) return; if (safetyKind === 'block') { blockUser(active.id); } else { if (!reason) return; reportUser(active.id, reason, details); } setSafetyOpen(false); setReason(''); setDetails(''); };
+  const react = async (
+    type: "LIKE" | "PASS",
+    answerId?: string,
+    body?: string
+  ) => {
+    if (!active) return;
+
+    try {
+      // Registrar la reacción en el backend.
+      const outcome = await reactTo({
+        personId: active.id,
+        type,
+        ...(answerId ? { answerId } : {}),
+        ...(body ? { comment: body } : {}),
+      });
+
+      // Si existe interés mutuo, mostrar el match.
+      if (outcome.isMatch) {
+        setMatched(outcome.person);
+      }
+
+      // Limpiar el formulario después de guardar.
+      setCommentOpen(false);
+      setSelectedAnswer("");
+      setComment("");
+    } catch (err) {
+      notify(
+        "No se pudo registrar la reacción",
+        err instanceof Error ? err.message : "Inténtalo de nuevo.",
+        "warning"
+      );
+    }
+  };
+
+  const submitSafety = async () => {
+    if (!active) return;
+
+    try {
+      if (safetyKind === "block") {
+        // Guardar el bloqueo en el backend.
+        await blockUser(active.id);
+      } else {
+        if (!reason.trim()) {
+          notify(
+            "Selecciona un motivo",
+            "Debes indicar por qué deseas reportar este perfil.",
+            "warning"
+          );
+          return;
+        }
+
+        // Enviar el reporte al backend.
+        await reportUser(active.id, reason, details);
+      }
+
+      // Cerrar el modal cuando el servidor confirme.
+      setSafetyOpen(false);
+      setReason("");
+      setDetails("");
+    } catch (err) {
+      notify(
+        "No se pudo completar la acción",
+        err instanceof Error ? err.message : "Inténtalo nuevamente.",
+        "warning"
+      );
+    }
+  };
   return <div className="discovery-page">
     <div className="page-heading flex justify-between items-center gap-[28px] mb-[44px]">
       <div>

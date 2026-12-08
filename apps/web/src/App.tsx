@@ -15,27 +15,59 @@ import { SettingsPage } from './pages/settings/SettingsPage';
 import { StatusPage } from './pages/status/StatusPage';
 
 /** Protege la navegación del prototipo. La autorización real corresponde a la API. */
+
 function ProtectedRoute() {
-  const { user } = useExperience();
+  const { user, initializing } = useExperience();
   const location = useLocation();
 
-  if (!user) {
-    return <Navigate to="/ingresar" replace state={{ from: location.pathname }} />;
+  if (initializing) {
+    return (
+      <div role="status" className="min-h-screen grid place-items-center">
+        Cargando tu sesión...
+      </div>
+    );
   }
 
-  if (!user.onboardingComplete && location.pathname !== '/onboarding') {
+  if (!user) {
+    return (
+      <Navigate
+        to="/ingresar"
+        replace
+        state={{ from: location.pathname }}
+      />
+    );
+  }
+
+  if (!user.onboardingComplete && location.pathname !== "/onboarding") {
     return <Navigate to="/onboarding" replace />;
   }
 
   return <Outlet />;
 }
 
+
 /** Redirige las rutas inexistentes según el estado del usuario local. */
+
 function UnknownRouteRedirect() {
-  const { user } = useExperience();
-  const destination = !user ? '/' : user.onboardingComplete ? '/descubrir' : '/onboarding';
+  const { user, initializing } = useExperience();
+
+  if (initializing) {
+    return (
+      <div role="status" className="min-h-screen grid place-items-center">
+        Cargando tu sesión...
+      </div>
+    );
+  }
+
+  const destination = !user
+    ? "/"
+    : user.onboardingComplete
+      ? "/descubrir"
+      : "/onboarding";
+
   return <Navigate to={destination} replace />;
 }
+
 
 function ApplicationRoutes() {
   return (
