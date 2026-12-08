@@ -1,0 +1,388 @@
+/* CSS especializado: estilos compuestos, animaciones y estados. */
+/* ===== ESENCIA 3 · Monograma conversacional + microinteracciones ===== */
+/* El isotipo es una «e» abierta con cola de diálogo. No es una estrella ni un motivo radial. */
+.esencia-mark {
+  display: block;
+  width: 1em;
+  height: 1em;
+  overflow: visible;
+  stroke: currentColor;
+  flex: 0 0 auto;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  vertical-align: middle;
+  line-height: 1;
+  transition: opacity .25s ease,transform .35s cubic-bezier(.2,.75,.2,1);
+}
+
+.brand .esencia-mark {
+  width: 31px;
+  height: 31px;
+  color: var(--accent);
+  transition: transform .45s cubic-bezier(.16,1,.3,1);
+}
+
+.brand-name {
+  line-height: 1;
+}
+
+.brand:hover {
+  transform: translateY(-1px);
+}
+
+.brand:hover .esencia-mark {
+  transform: rotate(-9deg) scale(1.09);
+}
+
+.brand-light .esencia-mark {
+  color: #f49e7c;
+}
+
+.sidebar-head .brand .esencia-mark {
+  width: 34px;
+  height: 34px;
+}
+
+.hero-dialogue-symbol {
+  position: absolute;
+  inset: 10% 7% 12% 9%;
+  display: grid;
+  place-items: center;
+  opacity: .18;
+  transform: rotate(-14deg);
+  color: #f1a8a0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero-dialogue-symbol .esencia-mark {
+  width: min(82%,400px);
+  height: auto;
+  filter: drop-shadow(0 0 32px #f29a7729);
+  stroke-width: 1;
+}
+
+.end-cta-art {
+  right: 2%;
+  top: 12%;
+  width: 310px;
+  height: 310px;
+  display: grid;
+  place-items: center;
+  font-size: unset;
+  letter-spacing: normal;
+  opacity: .18;
+  transform: rotate(14deg);
+}
+
+.end-cta-art .esencia-mark {
+  width: 100%;
+  height: 100%;
+}
+
+.auth-deco-star {
+  display: block;
+  width: 78px;
+  height: 78px;
+  margin: 0 0 16px;
+  color: #efa38a;
+  transform: rotate(-12deg);
+  filter: drop-shadow(0 12px 23px #00000017);
+}
+
+.auth-bottom-mark .esencia-mark {
+  width: 39px;
+  height: 39px;
+  color: #ed9b84;
+}
+
+.sidebar-note-symbol .esencia-mark {
+  width: 37px;
+  height: 37px;
+  color: #efa58a;
+  transform: rotate(-13deg);
+}
+
+.onboard-side-glyph .esencia-mark {
+  width: 110px;
+  height: 110px;
+  stroke-width: 2;
+  color: #e6ad99;
+  transform: rotate(-13deg);
+}
+
+.chat-intro-star .esencia-mark {
+  width: 43px;
+  height: 43px;
+  color: #e8997c;
+  transform: rotate(-12deg);
+}
+
+.settings-art .esencia-mark {
+  width: 175px;
+  height: 175px;
+  color: #e7967d;
+  transform: rotate(12deg);
+}
+
+/* Pequeños gestos: hover perceptible, pero sin mareo ni desplazamientos grandes. */
+.button,.icon-button,.answer-heart,.send-button,.action-pass,.action-comment,.action-like,
+.interest-tag,.quote-choice,.side-link,.mobile-nav-link,.chat-list-item,.match-card,
+.how-card,.discovery-card,.insight-card,.profile-tip-card,.setting-group,
+.floating-paper,.identity-mark,.onboard-form-card,.status-grid article,
+.discover-pref-link,.top-profile,.sidebar-gear,.stage-item {
+  -webkit-tap-highlight-color: transparent;
+  transition-property: transform,box-shadow,background-color,border-color,color,opacity,filter;
+  transition-duration: .28s;
+  transition-timing-function: cubic-bezier(.2,.74,.22,1);
+}
+
+.button:not(:disabled):hover {
+  transform: translateY(-3px);
+  filter: saturate(1.08);
+  box-shadow: 0 14px 30px #26192225;
+}
+
+.button:not(:disabled):hover svg {
+  transform: translate(2px,-1px);
+}
+
+.button svg,.text-link svg,.back-link svg,.discover-pref-link svg,.landing-footer svg {
+  transition: transform .3s cubic-bezier(.2,.74,.22,1);
+}
+
+.button:not(:disabled):active,.action-pass:active,.action-comment:active,.action-like:active,
+.icon-button:active,.quote-choice:active,.interest-tag:active {
+  transform: scale(.965);
+}
+
+.text-link:hover svg,.landing-footer a:hover svg,.discover-pref-link:hover svg {
+  transform: translate(3px,-2px);
+}
+
+.nav-login,.landing-nav nav a {
+  position: relative;
+  transition: color .25s ease;
+}
+
+.nav-login::after,.landing-nav nav a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -6px;
+  height: 1px;
+  width: 100%;
+  background: #f7b7a1;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .3s ease;
+}
+
+.nav-login:hover::after,.landing-nav nav a:hover::after {
+  transform: scaleX(1);
+}
+
+.how-card:hover {
+  transform: translateY(-9px);
+  border-color: #8e6079;
+  box-shadow: 0 26px 48px #12091855;
+}
+
+.how-card:hover .how-icon {
+  transform: rotate(-8deg) scale(1.07);
+  background: #e8a88e32;
+}
+
+.how-icon {
+  transition: transform .4s ease,background .3s ease;
+}
+
+.match-card:hover,.insight-card:hover,.profile-tip-card:hover,.status-grid article:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 24px 55px #37203618;
+}
+
+.match-card:hover .identity-mark,.discovery-profile-heading:hover .identity-mark {
+  transform: rotate(-4deg) scale(1.035);
+}
+
+.discovery-answer:hover,.profile-answer:hover {
+  background: #fff8f1;
+  border-color: #e3c1b3;
+  transform: translateX(3px);
+}
+
+.discovery-answer {
+  transition: background .25s ease,border-color .25s ease,transform .25s ease;
+}
+
+.answer-heart:hover,.icon-button:hover {
+  transform: scale(1.085);
+  background: #ffe3d8;
+  color: #bb593e;
+}
+
+.interest-tag:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 12px #341c2520;
+  border-color: #e6a28b;
+}
+
+.quote-choice:hover {
+  transform: translateX(3px);
+  border-color: #df977c;
+  background: #fff8f2;
+}
+
+.side-link:hover {
+  transform: translateX(4px);
+  box-shadow: inset 3px 0 0 #ee987f;
+}
+
+.side-link.is-active:hover {
+  transform: translateX(2px);
+}
+
+.top-profile:hover,.sidebar-gear:hover {
+  transform: scale(1.07);
+}
+
+.chat-list-item:hover {
+  background: #fff5f1;
+  transform: translateX(3px);
+}
+
+.send-button:not(:disabled):hover {
+  transform: translateY(-2px) rotate(-5deg);
+  box-shadow: 0 10px 22px #ec764e44;
+}
+
+.action-like:not(:disabled):hover {
+  background: #f08060;
+  transform: translateY(-3px);
+  box-shadow: 0 12px 25px #e56b4e38;
+}
+
+.action-comment:not(:disabled):hover {
+  transform: translateY(-3px);
+  background: #fff0e9;
+}
+
+.action-pass:not(:disabled):hover {
+  transform: translateY(-3px);
+  background: #f6f0ed;
+}
+
+.stage-item:hover,.setting-line a:hover {
+  transform: translateX(3px);
+}
+
+.input-wrap:hover,.field-input:hover,.field-textarea:hover {
+  border-color: #dfa990;
+}
+
+.input-wrap:focus-within {
+  transform: translateY(-1px);
+}
+
+/* Estilos de clases semánticas con estados dinámicos en React. */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  vertical-align: middle;
+  line-height: 1;
+  transition: opacity .25s ease,transform .35s cubic-bezier(.2,.75,.2,1);
+}
+
+.brand .esencia-mark {
+  width: 31px;
+  height: 31px;
+  color: var(--accent);
+  transition: transform .45s cubic-bezier(.16,1,.3,1);
+}
+
+.brand:hover {
+  transform: translateY(-1px);
+}
+
+.brand:hover .esencia-mark {
+  transform: rotate(-9deg) scale(1.09);
+}
+
+.brand-light .esencia-mark {
+  color: #f49e7c;
+}
+
+.sidebar-head .brand .esencia-mark {
+  width: 34px;
+  height: 34px;
+}
+
+.button,.icon-button,.answer-heart,.send-button,.action-pass,.action-comment,.action-like,
+.interest-tag,.quote-choice,.side-link,.mobile-nav-link,.chat-list-item,.match-card,
+.how-card,.discovery-card,.insight-card,.profile-tip-card,.setting-group,
+.floating-paper,.identity-mark,.onboard-form-card,.status-grid article,
+.discover-pref-link,.top-profile,.sidebar-gear,.stage-item {
+  -webkit-tap-highlight-color: transparent;
+  transition-property: transform,box-shadow,background-color,border-color,color,opacity,filter;
+  transition-duration: .28s;
+  transition-timing-function: cubic-bezier(.2,.74,.22,1);
+}
+
+.button:not(:disabled):hover {
+  transform: translateY(-3px);
+  filter: saturate(1.08);
+  box-shadow: 0 14px 30px #26192225;
+}
+
+.button:not(:disabled):hover svg {
+  transform: translate(2px,-1px);
+}
+
+.button svg,.text-link svg,.back-link svg,.discover-pref-link svg,.landing-footer svg {
+  transition: transform .3s cubic-bezier(.2,.74,.22,1);
+}
+
+.button:not(:disabled):active,.action-pass:active,.action-comment:active,.action-like:active,
+.icon-button:active,.quote-choice:active,.interest-tag:active {
+  transform: scale(.965);
+}
+
+.match-card:hover .identity-mark,.discovery-profile-heading:hover .identity-mark {
+  transform: rotate(-4deg) scale(1.035);
+}
+
+.interest-tag:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 12px #341c2520;
+  border-color: #e6a28b;
+}
+
+.quote-choice:hover {
+  transform: translateX(3px);
+  border-color: #df977c;
+  background: #fff8f2;
+}
+
+.side-link:hover {
+  transform: translateX(4px);
+  box-shadow: inset 3px 0 0 #ee987f;
+}
+
+.side-link.is-active:hover {
+  transform: translateX(2px);
+}
+
+.chat-list-item:hover {
+  background: #fff5f1;
+  transform: translateX(3px);
+}
+
+.stage-item:hover,.setting-line a:hover {
+  transform: translateX(3px);
+}

@@ -1,5 +1,5 @@
 import type { Request } from "express";
-import rateLimit, { type ClientRateLimitInfo, type IncrementResponse, type Store } from "express-rate-limit";
+import rateLimit, { ipKeyGenerator, type ClientRateLimitInfo, type IncrementResponse, type Store } from "express-rate-limit";
 import type { Redis } from "ioredis";
 import { env } from "../config/env.js";
 import { logger } from "./logger.js";
@@ -186,7 +186,7 @@ export const likesLimiter = createRedisRateLimiter({
   windowMs: 60 * 60 * 1000,
   limit: 60,
   message: "Has alcanzado el límite de reacciones por hora",
-  keyGenerator: (req) => req.userId ?? req.ip ?? "anonymous",
+  keyGenerator: (req) => req.userId ?? (req.ip ? ipKeyGenerator(req.ip) : "anonymous"),
 });
 
 export const CHAT_MESSAGE_LIMIT = 30;

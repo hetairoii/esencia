@@ -1,0 +1,88 @@
+/* STATUS */
+.status-hero h1 {
+  font-size: clamp(43px,6vw,70px);
+  margin: 15px 0;
+}
+
+.status-hero h1 em {
+  font-family: var(--serif);
+  font-weight: 400;
+  color: #b36a55;
+}
+
+.status-hero>p {
+  color: #847b83;
+  font-size: 14px;
+}
+
+.status-grid {
+  width: min(950px,calc(100% - 50px));
+}
+
+.status-grid article {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 25px;
+}
+
+.status-grid h2 {
+  font-size: 21px;
+  margin: 8px 0 15px;
+}
+
+.health-state i {
+  height: 8px;
+  width: 8px;
+  background: #c96968;
+  border-radius: 50%;
+}
+
+.health-ok i {
+  background: #42a782;
+}
+
+.health-loading i {
+  background: #a79eac;
+}
+
+.status-details {
+  width: min(950px,calc(100% - 50px));
+}
+
+.status-details code {
+  color: #786e77;
+  font-size: 12px;
+}
+
+/* Estilos de clases semánticas con estados dinámicos en React. */
+.health-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #9f6b6b;
+}
+
+.health-state i {
+  height: 8px;
+  width: 8px;
+  background: #c96968;
+  border-radius: 50%;
+}
+
+.health-ok {
+  color: #45886a;
+}
+
+.health-ok i {
+  background: #42a782;
+}
+
+.health-loading {
+  color: #8c8393;
+}
+
+.health-loading i {
+  background: #a79eac;
+}

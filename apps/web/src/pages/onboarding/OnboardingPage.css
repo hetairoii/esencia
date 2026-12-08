@@ -1,0 +1,208 @@
+/* ONBOARDING */
+.onboard-header>span {
+  font-size: 10px;
+  letter-spacing: .16em;
+  font-weight: 730;
+}
+
+.onboard-header b {
+  color: #f5ab91;
+  margin-left: 10px;
+}
+
+.onboard-progress span {
+  height: 100%;
+  display: block;
+  background: #f0a080;
+  transition: width .3s;
+}
+
+.onboard-side-glyph {
+  text-shadow: 0 10px 65px #e85d7c45;
+}
+
+.onboard-side h2 {
+  font-size: clamp(45px,5vw,74px);
+  line-height: 1.07;
+  letter-spacing: -.07em;
+  margin: 0 0 24px;
+}
+
+.onboard-side h2 em {
+  font-family: var(--serif);
+  font-weight: 400;
+  color: #f1b8a2;
+}
+
+.onboard-side>p {
+  font-size: 13px;
+  color: #bfb0be;
+  line-height: 1.9;
+  max-width: 380px;
+}
+
+.stage-item {
+  background: none;
+  border: 0;
+}
+
+.stage-item>span:first-child {
+  height: 34px;
+  width: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #584853;
+  border-radius: 10px;
+  font-size: 10px;
+}
+
+.stage-item.current {
+  color: #fff6ee;
+}
+
+.stage-item.current>span:first-child {
+  background: #ef997e;
+  border-color: #ef997e;
+  color: #2a2028;
+}
+
+.stage-item.completed {
+  color: #f0ad97;
+}
+
+.onboard-form-card h1 {
+  font-size: clamp(35px,3.5vw,53px);
+  line-height: 1.15;
+  margin: 17px 0 14px;
+}
+
+.field-input,.field-textarea {
+  width: 100%;
+  background: #fff;
+  border: 1px solid #e6dedc;
+  border-radius: 12px;
+  padding: 16px;
+  font-size: 13px;
+  color: #302b32;
+  outline: 0;
+  transition: border-color .2s,box-shadow .2s;
+}
+
+.field-input:focus,.field-textarea:focus {
+  border-color: #e09b80;
+  box-shadow: 0 0 0 4px #e9a0861c;
+}
+
+.counter-row span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.writing-tip,.pref-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  background: #f9ede6;
+  border-radius: 13px;
+  padding: 18px;
+  margin-top: 16px;
+  color: #be7455;
+}
+
+.writing-tip p,.pref-hint p {
+  margin: 0;
+  font-size: 12px;
+  color: #7f6969;
+  line-height: 1.75;
+}
+
+.writing-tip strong,.pref-hint strong {
+  color: #6c4b4a;
+}
+
+.interests-picker .interest-tag {
+  cursor: pointer;
+}
+
+.prompt-picker-card {
+  border: 1px solid #e4ddda;
+}
+
+.prompt-picker-title {
+  background: none;
+  border: 0;
+}
+
+.prompt-picked .prompt-picker-title {
+  color: #b2654b;
+}
+
+.prompt-answer-input {
+  width: calc(100% - 30px);
+}
+
+.age-row>div {
+  display: grid;
+  gap: 7px;
+}
+
+/* Estilos de clases semánticas con estados dinámicos en React. */
+.stage-item {
+  background: none;
+  border: 0;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  color: #7d7480;
+  text-align: left;
+  font-size: 12px;
+  padding: 8px 0;
+}
+
+.stage-item>span:first-child {
+  height: 34px;
+  width: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #584853;
+  border-radius: 10px;
+  font-size: 10px;
+}
+
+.stage-item.current {
+  color: #fff6ee;
+}
+
+.stage-item.current>span:first-child {
+  background: #ef997e;
+  border-color: #ef997e;
+  color: #2a2028;
+}
+
+.stage-item.completed {
+  color: #f0ad97;
+}
+
+.counter-success {
+  color: #4d9176;
+}
+
+.interests-picker .interest-tag {
+  cursor: pointer;
+}
+
+.prompt-picker-card {
+  border: 1px solid #e4ddda;
+  border-radius: 13px;
+  background: white;
+}
+
+.prompt-picked {
+  border-color: #efbaa6;
+  background: #fffbf7;
+}
+
+.prompt-picked .prompt-picker-title {
+  color: #b2654b;
+}

@@ -1,0 +1,209 @@
+/* LANDING */
+.landing-nav nav {
+  margin-left: auto;
+  display: flex;
+  gap: 35px;
+  color: #c8bbc4;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.landing-nav nav a:hover {
+  color: white;
+}
+
+.nav-login:hover {
+  color: #fff;
+}
+
+.hero h1 {
+  font-size: clamp(66px,7vw,113px);
+  line-height: .99;
+  font-weight: 750;
+  letter-spacing: -.085em;
+  margin: 28px 0 28px;
+  white-space: nowrap;
+}
+
+.hero h1 em {
+  font-family: var(--serif);
+  font-weight: 400;
+  letter-spacing: -.085em;
+  color: #f5b5a1;
+}
+
+.hero-copy>p {
+  color: #c6b8c1;
+  font-size: 16px;
+  max-width: 505px;
+  line-height: 1.85;
+  margin-bottom: 35px;
+}
+
+.hero-trust span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hero-trust svg {
+  color: #ed986f;
+}
+
+.hero-orbit {
+  border: 1px solid #b77f9a3a;
+  transform: rotate(-25deg);
+}
+
+.hero-big-symbol {
+  font-family: var(--serif);
+  text-shadow: 0 0 110px #d9696e40;
+  transform: rotate(-23deg);
+  filter: drop-shadow(0 0 50px #e87d5c33);
+}
+
+.floating-paper-a {
+  transform: rotate(-9deg);
+}
+
+.paper-quote {
+  font: italic 30px/1.27 var(--serif);
+}
+
+.floating-paper-b {
+  transform: rotate(12deg);
+}
+
+.floating-paper-b .paper-kicker {
+  margin-bottom: 14px;
+  color: #67517d;
+}
+
+.float-interest {
+  border: 1px solid #a29bb9;
+}
+
+.floating-paper-c {
+  transform: rotate(7deg);
+}
+
+.floating-paper-c .float-heart {
+  font-size: 30px;
+}
+
+.floating-paper-c>span:nth-child(2) {
+  font: italic 26px var(--serif);
+}
+
+.floating-paper-c small {
+  font-size: 11px;
+}
+
+.manifesto h2,.how-title h2,.end-cta h2 {
+  font-size: clamp(42px,5vw,72px);
+  line-height: 1.14;
+  letter-spacing: -.065em;
+  margin: 20px 0 0;
+}
+
+.manifesto h2 em,.how-title h2 em,.end-cta h2 em {
+  font-family: var(--serif);
+  font-weight: 400;
+  color: #b96952;
+}
+
+.manifesto-right>p {
+  font-size: 18px;
+  line-height: 1.9;
+  color: #615560;
+  margin-bottom: 26px;
+}
+
+.manifesto-pill {
+  border-top: 1px solid #ddcfc6;
+}
+
+.manifesto-pill svg {
+  color: var(--accent-dark);
+}
+
+.how-title h2 {
+  margin-bottom: 45px;
+}
+
+.how-title h2 em {
+  color: #ffb7a0;
+}
+
+.how-card {
+  border: 1px solid #44333f;
+}
+
+.how-num {
+  font: italic 29px var(--serif);
+}
+
+.how-card h3 {
+  font-size: 25px;
+  margin-bottom: 12px;
+  color: #fff9f4;
+}
+
+.how-card p {
+  color: #bdb0ba;
+  font-size: 13px;
+  line-height: 1.9;
+  margin: 0;
+}
+
+.end-cta>div:last-child {
+  position: relative;
+  z-index: 1;
+}
+
+.end-cta h2 {
+  font-size: 57px;
+  margin: 13px 0;
+}
+
+.end-cta h2 em {
+  color: #5b333e;
+}
+
+.end-cta p {
+  font-size: 14px;
+  margin-bottom: 27px;
+}
+
+.end-cta-art {
+  transform: rotate(-13deg);
+}
+
+.landing-footer>a:last-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Estilos de clases semánticas con estados dinámicos en React. */
+.floating-paper {
+  position: absolute;
+  border-radius: 20px;
+  box-shadow: 0 27px 75px #10091080;
+}
+
+.floating-paper-b {
+  background: #d6d2ee;
+  color: #393149;
+  width: 254px;
+  right: 0;
+  top: 9%;
+  padding: 25px 27px;
+  transform: rotate(12deg);
+  z-index: 3;
+}
+
+.floating-paper-b .paper-kicker {
+  margin-bottom: 14px;
+  color: #67517d;
+}

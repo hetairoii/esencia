@@ -1,0 +1,19 @@
+/* Tailwind v4 + Vite. Preflight está omitido para preservar el diseño de Esencia. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@source "../";
+@theme {
+  --color-esencia-dark: #19141c;
+  --color-esencia-ink: #211d25;
+  --color-esencia-muted: #7e7981;
+  --color-esencia-paper: #fffdfb;
+  --color-esencia-bg: #f8f6f2;
+  --color-esencia-accent: #ec764e;
+  --color-esencia-accent-dark: #d65b36;
+  --color-esencia-lavender: #d6d2ee;
+  --color-esencia-peach: #f4ad91;
+  --font-esencia-body: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-esencia-serif: Georgia, "Times New Roman", serif;
+  --ease-esencia: cubic-bezier(.22, 1, .36, 1);
+}

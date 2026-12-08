@@ -1,0 +1,509 @@
+/* =========================================================
+   LANDING — interacciones y refinamientos visuales
+   Nota:
+   - este archivo se carga al final en main.tsx
+   - por eso aquí podemos corregir y pulir la landing
+   ========================================================= */
+
+.hero-copy > p {
+  max-width: 540px;
+}
+
+/* =========================================================
+   HERO ART
+   ========================================================= */
+
+.hero-art {
+  animation: none;
+}
+
+.hero-art .floating-paper {
+  will-change: transform;
+}
+
+.floating-paper-a {
+  width: 324px;
+  min-height: 286px;
+  animation: heroCardFloatA 8.5s ease-in-out infinite;
+}
+
+.floating-paper-b {
+  display: block;
+  min-height: 196px;
+  animation: heroCardFloatB 9.6s ease-in-out infinite;
+}
+
+.floating-paper-c {
+  animation: heroCardFloatC 7.8s ease-in-out infinite;
+}
+
+/* No pausar todo el bloque completo.
+   Solo se pausa la tarjeta que realmente estás usando. */
+.hero-art:hover .floating-paper {
+  animation-play-state: running;
+}
+
+.hero-art .floating-paper:hover,
+.hero-art .floating-paper:focus-within {
+  animation-play-state: paused;
+}
+
+@keyframes heroCardFloatA {
+  0%, 100% {
+    transform: rotate(-9deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-7deg) translateY(-10px);
+  }
+}
+
+@keyframes heroCardFloatB {
+  0%, 100% {
+    transform: rotate(12deg) translateY(0);
+  }
+  50% {
+    transform: rotate(13deg) translateY(-8px);
+  }
+}
+
+@keyframes heroCardFloatC {
+  0%, 100% {
+    transform: rotate(7deg) translateY(0);
+  }
+  50% {
+    transform: rotate(5deg) translateY(-9px);
+  }
+}
+
+/* Tarjeta blanca: un poco más cuidada */
+.floating-paper-a {
+  box-shadow:
+    0 28px 74px #10091073,
+    inset 0 0 0 1px #fff6ec;
+}
+
+.paper-quote {
+  max-width: 9ch;
+}
+
+/* Texto inferior centrado */
+.hero-art-caption {
+  left: 50% !important;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 20px);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* =========================================================
+   TARJETA DE INTERESES
+   ========================================================= */
+
+.interest-card {
+  position: absolute;
+  overflow: hidden;
+  border: 1px solid #e8b39e;
+  box-shadow:
+    0 26px 70px #10091070,
+    0 0 0 1px #ffffff12 inset;
+}
+
+.interest-card .paper-kicker {
+  position: relative;
+  z-index: 2;
+}
+
+.interest-card-note {
+  position: absolute;
+  left: 27px;
+  right: 27px;
+  bottom: 18px;
+  font-size: 10px;
+  line-height: 1.45;
+  color: #615878;
+  opacity: 0.82;
+}
+
+.interest-card .float-interest {
+  position: absolute;
+  transition:
+    transform 0.34s ease,
+    opacity 0.26s ease,
+    box-shadow 0.28s ease,
+    background 0.28s ease,
+    border-color 0.28s ease,
+    color 0.28s ease;
+  box-shadow: 0 0 0 transparent;
+  background: #ece9fb;
+  color: #5f5972;
+  cursor: pointer;
+}
+
+.interest-card .float-interest:hover,
+.interest-card .float-interest:focus-visible {
+  background: #fff8ff;
+  border-color: #7a6b95;
+  box-shadow: 0 10px 22px #66547d26;
+  color: #342d46;
+  outline: none;
+}
+
+.interest-cine {
+  left: 26px;
+  top: 58px;
+}
+
+.interest-cafe {
+  left: 96px;
+  top: 58px;
+}
+
+.interest-conversaciones {
+  left: 26px;
+  top: 100px;
+}
+
+/* Enfoque más sutil */
+.interest-active-cine .interest-cine {
+  transform: translate(18px, 10px) scale(1.08);
+  z-index: 4;
+}
+
+.interest-active-cafe .interest-cafe {
+  transform: translate(-8px, 10px) scale(1.08);
+  z-index: 4;
+}
+
+.interest-active-conversaciones .interest-conversaciones {
+  transform: translate(14px, -6px) scale(1.05);
+  z-index: 4;
+}
+
+.interest-active-cine .interest-cafe,
+.interest-active-cine .interest-conversaciones,
+.interest-active-cafe .interest-cine,
+.interest-active-cafe .interest-conversaciones,
+.interest-active-conversaciones .interest-cine,
+.interest-active-conversaciones .interest-cafe {
+  opacity: 0.52;
+  transform: scale(0.98);
+}
+
+.interest-active-cine .interest-card-note,
+.interest-active-cafe .interest-card-note,
+.interest-active-conversaciones .interest-card-note {
+  opacity: 0.28;
+}
+
+/* =========================================================
+   HOW IT WORKS
+   ========================================================= */
+
+.how-card {
+  transition:
+    border-color 0.35s ease,
+    box-shadow 0.35s ease,
+    transform 0.35s ease;
+}
+
+.how-icon {
+  height: 76px;
+  width: 76px;
+  border-radius: 22px;
+  margin-bottom: 36px;
+  background: linear-gradient(180deg, #f1b3972e, #e8a88e12);
+  box-shadow:
+    inset 0 0 0 1px #f0a98b33,
+    0 10px 22px #0000001c;
+  color: #ffc4af;
+  transition:
+    transform 0.35s ease,
+    background 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.how-icon svg {
+  stroke-width: 1.85;
+}
+
+.how-card:hover {
+  transform: translateY(-6px);
+  border-color: #9e7287;
+  box-shadow: 0 24px 50px #12091838;
+}
+
+.how-card:hover .how-icon {
+  transform: translateY(-2px) scale(1.03);
+  background: linear-gradient(180deg, #f1b3974b, #e8a88e22);
+}
+
+/* =========================================================
+   CTA FINAL (bloque naranja)
+   ========================================================= */
+
+.end-cta {
+  display: grid;
+  grid-template-columns: 1.03fr 0.97fr;
+  align-items: center;
+  gap: 24px;
+}
+
+.end-cta-conversation {
+  position: relative;
+  right: auto;
+  top: auto;
+  width: 100%;
+  min-height: 250px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 14px;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.signal-card {
+  background: #fff6ed;
+  border: 1px solid #7e576458;
+  border-radius: 24px;
+  box-shadow: 0 18px 48px #5c34432a;
+  color: #422731;
+  transition:
+    transform 0.28s ease,
+    box-shadow 0.28s ease,
+    border-color 0.28s ease,
+    background 0.28s ease;
+}
+
+.signal-card-main {
+  position: relative;
+  z-index: 2;
+  max-width: 340px;
+  padding: 26px 28px;
+  transform: rotate(-3deg);
+}
+
+.signal-card-main strong {
+  display: block;
+  font: italic 31px/1.12 var(--serif);
+  margin: 10px 0 8px;
+  color: #4d2f39;
+}
+
+.signal-card-main p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #6a4f58;
+}
+
+.signal-kicker {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  font-weight: 800;
+  color: #a16456;
+}
+
+.signal-card-mini {
+  position: absolute;
+  z-index: 3;
+  right: 4px;
+  bottom: -4px;
+  max-width: 238px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: #f8ddd4;
+  transform: rotate(5deg);
+  font-size: 14px;
+  line-height: 1.6;
+  color: #4b2a36;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.signal-dot {
+  display: inline-block;
+  flex: 0 0 10px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #bf6e61;
+  margin-top: 7px;
+  box-shadow: 0 0 0 6px #ffffff3b;
+}
+
+/* Hover con sentido: sobre cada mensaje */
+.signal-card-main:hover,
+.signal-card-main:focus-within {
+  transform: rotate(-1deg) translateY(-6px);
+  border-color: #8b625f80;
+  box-shadow: 0 24px 56px #5c344338;
+}
+
+.signal-card-mini:hover,
+.signal-card-mini:focus-within {
+  transform: rotate(3deg) translateY(-6px);
+  border-color: #8b625f80;
+  box-shadow: 0 22px 52px #5c344330;
+}
+
+/* =========================================================
+   FOOTER
+   ========================================================= */
+
+.landing-footer {
+  padding: 34px 0 42px;
+  min-height: auto;
+  display: grid;
+  grid-template-columns: 1.2fr repeat(3, 0.8fr);
+  align-items: start;
+  gap: 28px;
+  border-top: 1px solid #302633;
+}
+
+.footer-brand-block p,
+.footer-meta-block p {
+  margin: 14px 0 0;
+  color: #b5a7b3;
+  font-size: 13px;
+  line-height: 1.7;
+  max-width: 290px;
+}
+
+.footer-links-block,
+.footer-meta-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: #b5a7b3;
+  font-size: 13px;
+}
+
+.footer-links-block a,
+.footer-links-block span,
+.footer-meta-block small {
+  color: #b5a7b3;
+}
+
+.footer-links-block a:hover {
+  color: #fff;
+}
+
+.footer-title {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  font-weight: 800;
+  color: #f0b099;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.footer-meta-block small {
+  margin-top: 4px;
+  color: #8f8390;
+}
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 1100px) {
+  .end-cta {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    min-height: auto;
+  }
+
+  .end-cta-conversation {
+    min-height: 240px;
+    order: 2;
+    justify-content: center;
+    padding-right: 0;
+  }
+
+  .end-cta > div:last-child {
+    max-width: 100%;
+  }
+
+  .landing-footer {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 820px) {
+  .signal-card-main {
+    max-width: 300px;
+  }
+
+  .signal-card-main strong {
+    font-size: 27px;
+  }
+}
+
+@media (max-width: 600px) {
+  .interest-card-note {
+    display: none;
+  }
+
+  .interest-card .float-interest {
+    font-size: 9px;
+  }
+
+  .interest-active-cine .interest-cine {
+    transform: translate(12px, 10px) scale(1.06);
+  }
+
+  .interest-active-cafe .interest-cafe {
+    transform: translate(-6px, 10px) scale(1.06);
+  }
+
+  .interest-active-conversaciones .interest-conversaciones {
+    transform: translate(10px, -6px) scale(1.04);
+  }
+
+  .how-icon {
+    height: 66px;
+    width: 66px;
+  }
+
+  .signal-card-main {
+    padding: 20px 20px;
+    max-width: 260px;
+  }
+
+  .signal-card-mini {
+    right: 4px;
+    bottom: 10px;
+    max-width: 208px;
+    padding: 12px 14px;
+    font-size: 12px;
+  }
+
+  .hero-art-caption {
+    white-space: normal;
+    line-height: 1.5;
+  }
+
+  .landing-footer {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-paper-a,
+  .floating-paper-b,
+  .floating-paper-c {
+    animation: none !important;
+  }
+
+  .signal-card,
+  .how-card,
+  .how-icon,
+  .interest-card .float-interest {
+    transition: none !important;
+  }
+}
