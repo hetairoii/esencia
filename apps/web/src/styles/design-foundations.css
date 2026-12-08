@@ -1,0 +1,85 @@
+/* ESENCIA — sistema visual editorial, sin fotografías.
+   No se utilizan fotografías, imágenes de perfil, ni servicios externos. */
+:root {
+  font-family: Inter,"Segoe UI",system-ui,-apple-system,sans-serif;
+  color: #231f26;
+  background: #f8f6f2;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --ink: #211d25;
+  --ink-soft: #38313c;
+  --muted: #7e7981;
+  --paper: #fffdfb;
+  --bg: #f8f6f2;
+  --accent: #ec764e;
+  --accent-dark: #d65b36;
+  --lavender: #e9e5f4;
+  --border: #e9e4e0;
+  --shadow: 0 22px 65px rgba(40,28,37,.07);
+  --serif: Georgia,"Times New Roman",serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+}
+
+button,input,textarea,select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: .53;
+}
+
+/* Las utilidades de Tailwind para color deben prevalecer sobre el color heredado.
+   Antes el selector global sin capa anulaba text-* en los enlaces/botones. */
+@layer base {
+  a {
+    color: inherit;
+  }
+}
+
+a {
+  text-decoration: none;
+}
+
+h1,h2,h3,p {
+  margin-top: 0;
+}
+
+h1,h2,h3 {
+  letter-spacing: -.045em;
+}
+
+p {
+  line-height: 1.65;
+}
+
+svg {
+  flex-shrink: 0;
+}
+
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible {
+  outline: 3px solid #ef9669;
+  outline-offset: 3px;
+}
+
+::selection {
+  background: #f7b99d;
+  color: #251c24;
+}

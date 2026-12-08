@@ -1,0 +1,289 @@
+/* GENERIC UI */
+.interest-tag {
+  border: 1px solid #e7d9d7;
+  transition: background .2s,border .2s;
+}
+
+.identity-mark {
+  border: 1px solid #ffffff88;
+}
+
+.identity-letter {
+  font: italic 51px var(--serif);
+}
+
+.identity-large .identity-letter {
+  font-size: 69px;
+}
+
+.identity-small .identity-letter {
+  font-size: 27px;
+}
+
+.identity-small .identity-spark {
+  font-size: 54px;
+  top: -8px;
+}
+
+.identity-ring {
+  border: 1px solid #ffffff5e;
+}
+
+.mark-copper {
+  background: linear-gradient(138deg,#f9c8ab,#dd998e);
+}
+
+.mark-violet {
+  background: linear-gradient(138deg,#cfc0ee,#ac91c6);
+}
+
+.mark-sage {
+  background: linear-gradient(138deg,#d4e8da,#a4cbb3);
+}
+
+.mark-rose {
+  background: linear-gradient(138deg,#f4d6e1,#e9a7b4);
+}
+
+.mark-blue {
+  background: linear-gradient(138deg,#c6e1f4,#9ebccf);
+}
+
+.mark-gold {
+  background: linear-gradient(138deg,#f7e3b6,#e3c088);
+}
+
+.icon-button {
+  border: 1px solid #eae4e0;
+}
+
+.icon-button:hover {
+  color: #a35a4b;
+  background: #fff2e8;
+}
+
+.empty-state {
+  border: 1px dashed #ded3d1;
+}
+
+.empty-state h2 {
+  font-size: 30px;
+  margin-bottom: 8px;
+}
+
+.empty-state p {
+  font-size: 13px;
+  color: #827b82;
+  max-width: 420px;
+  margin: 0 auto 22px;
+}
+
+.modal-backdrop {
+  backdrop-filter: blur(6px);
+}
+
+.modal-card {
+  width: min(600px,100%);
+}
+
+.modal-header {
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-header h2 {
+  font-size: 25px;
+  margin: 0;
+}
+
+.modal-footer {
+  border-top: 1px solid var(--border);
+}
+
+.toast-stack {
+  max-width: min(385px,calc(100vw - 40px));
+}
+
+.toast {
+  border: 1px solid #eee3da;
+  animation: toastIn .35s ease-out;
+}
+
+.toast>div {
+  flex: 1;
+  min-width: 0;
+}
+
+.toast strong {
+  font-size: 13px;
+}
+
+.toast p {
+  font-size: 11px;
+  color: #777079;
+  margin: 4px 0 0;
+  line-height: 1.55;
+}
+
+.toast>button {
+  background: transparent;
+  border: 0;
+  color: #8e858a;
+  padding: 2px;
+}
+
+.toast-info .toast-icon {
+  color: #6f7aa6;
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+}
+
+/* Estilos de clases semánticas con estados dinámicos en React. */
+.badge-chip {
+  font-size: 9px;
+  letter-spacing: .11em;
+  font-weight: 830;
+  color: #836b78;
+  background: #f3edf1;
+  border-radius: 18px;
+  padding: 7px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.badge-accent {
+  background: #ffe6d5;
+  color: #b35c36;
+}
+
+.interest-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 30px;
+  border: 1px solid #e7d9d7;
+  background: #fffcfa;
+  color: #6a6068;
+  padding: 9px 13px;
+  font-size: 11px;
+  font-weight: 650;
+  transition: background .2s,border .2s;
+}
+
+.interest-active {
+  background: #f9d7c8;
+  border-color: #e5a38e;
+  color: #753d31;
+}
+
+.identity-mark {
+  width: 86px;
+  height: 86px;
+  flex: 0 0 auto;
+  border-radius: 24px;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffffff88;
+  isolation: isolate;
+}
+
+.identity-large {
+  width: 117px;
+  height: 117px;
+  border-radius: 31px;
+}
+
+.identity-small {
+  height: 46px;
+  width: 46px;
+  border-radius: 13px;
+}
+
+.identity-large .identity-letter {
+  font-size: 69px;
+}
+
+.identity-small .identity-letter {
+  font-size: 27px;
+}
+
+.identity-small .identity-spark {
+  font-size: 54px;
+  top: -8px;
+}
+
+.mark-copper {
+  background: linear-gradient(138deg,#f9c8ab,#dd998e);
+}
+
+.mark-violet {
+  background: linear-gradient(138deg,#cfc0ee,#ac91c6);
+}
+
+.mark-sage {
+  background: linear-gradient(138deg,#d4e8da,#a4cbb3);
+}
+
+.mark-rose {
+  background: linear-gradient(138deg,#f4d6e1,#e9a7b4);
+}
+
+.mark-blue {
+  background: linear-gradient(138deg,#c6e1f4,#9ebccf);
+}
+
+.mark-gold {
+  background: linear-gradient(138deg,#f7e3b6,#e3c088);
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border-radius: 15px;
+  padding: 17px 14px 17px 17px;
+  box-shadow: 0 20px 60px #1b13202e;
+  border: 1px solid #eee3da;
+  background: #fffcf8;
+  animation: toastIn .35s ease-out;
+}
+
+.toast>div {
+  flex: 1;
+  min-width: 0;
+}
+
+.toast strong {
+  font-size: 13px;
+}
+
+.toast p {
+  font-size: 11px;
+  color: #777079;
+  margin: 4px 0 0;
+  line-height: 1.55;
+}
+
+.toast>button {
+  background: transparent;
+  border: 0;
+  color: #8e858a;
+  padding: 2px;
+}
+
+.toast-info .toast-icon {
+  color: #6f7aa6;
+}

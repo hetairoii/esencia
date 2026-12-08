@@ -1,0 +1,266 @@
+/* DISCOVERY */
+.discovery-card {
+  border: 1px solid #ebe4e0;
+  animation: cardAppear .25s ease-out;
+}
+
+@keyframes cardAppear {
+  from {
+    opacity: .4;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+
+}
+
+.discovery-card-top {
+  background: linear-gradient(118deg,#f5e7e6,#fbf8f5 70%);
+  border-bottom: 1px solid #eee5e2;
+}
+
+.discovery-profile-heading h2 {
+  font-size: 38px;
+  margin: 8px 0 5px;
+}
+
+.discovery-profile-heading h2 span {
+  font-family: var(--serif);
+  font-weight: 400;
+  color: #a77b76;
+}
+
+.discovery-profile-heading p {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #8e7f87;
+  font-size: 12px;
+  margin: 0;
+}
+
+.discovery-profile-heading p span {
+  padding: 0 2px;
+}
+
+.discovery-story,.discovery-interests,.discovery-answers {
+  padding: 26px 36px 10px;
+}
+
+.discovery-story p {
+  margin: 17px 0 0;
+  line-height: 1.85;
+  font-size: 13.5px;
+  color: #5c5660;
+}
+
+.discovery-interests .tags-row {
+  margin-top: 16px;
+}
+
+.answer-section-title>span:last-child {
+  color: #a49aa0;
+  font: italic 13px var(--serif);
+}
+
+.discovery-answer {
+  border-top: 1px solid #f0e9e5;
+}
+
+.answer-num {
+  font: italic 16px var(--serif);
+}
+
+.discovery-answer h3 {
+  font-size: 12px;
+  letter-spacing: 0;
+  margin: 0 0 8px;
+  color: #8a747d;
+}
+
+.discovery-answer p {
+  font: italic 20px/1.5 var(--serif);
+  color: #332934;
+  letter-spacing: -.025em;
+  margin: 0;
+}
+
+.answer-heart {
+  border: 1px solid #ecdcd6;
+}
+
+.answer-heart:hover {
+  background: #f7dece;
+}
+
+.discovery-actions {
+  border-top: 1px solid #efe5df;
+}
+
+.discovery-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 16px 10px;
+  border-radius: 12px;
+  font-weight: 790;
+  font-size: 13px;
+}
+
+.action-pass {
+  border: 1px solid #ddd7d8;
+}
+
+.action-comment {
+  border: 1px solid #e2c9c7;
+}
+
+.action-like {
+  border: 1px solid #e97d5e;
+}
+
+.action-pass:hover {
+  background: #f5f2f3;
+}
+
+.action-comment:hover {
+  background: #fce9dc;
+}
+
+.action-like:hover {
+  background: #f5a085;
+}
+
+.insight-card h3 {
+  font: italic 29px/1.2 var(--serif);
+  letter-spacing: -.04em;
+  margin: 20px 0;
+}
+
+.insight-card>p {
+  color: #c3b4c2;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.insight-footer {
+  border-top: 1px solid #6f5869;
+}
+
+.profile-tip-card {
+  border: 1px solid #e9dfdb;
+}
+
+.profile-tip-card strong {
+  font-size: 12px;
+  color: #433b45;
+}
+
+.profile-tip-card p {
+  color: #888189;
+  font-size: 11px;
+  margin: 5px 0 0;
+}
+
+.discover-pref-link svg:last-child {
+  margin-left: auto;
+}
+
+.quote-choice {
+  border: 1px solid #eee3df;
+}
+
+.quote-choice>span {
+  font-size: 10px;
+  color: #9d7c84;
+}
+
+.quote-choice>strong {
+  font: italic 17px/1.4 var(--serif);
+}
+
+.quote-choice i {
+  position: absolute;
+  right: 14px;
+  top: 20px;
+  color: #b57d6a;
+}
+
+.segmented button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  border-radius: 9px;
+  padding: 11px 5px;
+  font-weight: 700;
+  color: #8e8089;
+  font-size: 12px;
+}
+
+.segmented button.selected {
+  background: white;
+  color: #9f614e;
+  box-shadow: 0 3px 8px #00000010;
+}
+
+.new-match-illustration>span {
+  font-size: 38px;
+  color: #db6754;
+}
+
+.my-identity {
+  background: linear-gradient(125deg,#e3d4d5,#dbbaac);
+  font: italic 69px var(--serif);
+}
+
+.match-celebration h3 {
+  font-size: 25px;
+  margin: 11px 0 8px;
+}
+
+.match-celebration p {
+  color: #81777f;
+  font-size: 12px;
+  margin: 0;
+}
+
+/* Estilos de clases semánticas con estados dinámicos en React. */
+.quote-choice {
+  text-align: left;
+  border: 1px solid #eee3df;
+  background: #fff;
+  border-radius: 13px;
+  position: relative;
+  padding: 15px 45px 15px 15px;
+  display: grid;
+  gap: 6px;
+  color: #4d424c;
+}
+
+.quote-choice>span {
+  font-size: 10px;
+  color: #9d7c84;
+}
+
+.quote-choice>strong {
+  font: italic 17px/1.4 var(--serif);
+}
+
+.quote-choice i {
+  position: absolute;
+  right: 14px;
+  top: 20px;
+  color: #b57d6a;
+}
+
+.quote-choice-active {
+  border-color: #e6aa96;
+  background: #fff2e9;
+}

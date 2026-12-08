@@ -8,7 +8,7 @@
     "diagrams:check": "node scripts/render-diagrams.mjs --check-only"
   },
   "devDependencies": {
-    "@mermaid-js/mermaid-cli": "^10.9.1"
+    "@mermaid-js/mermaid-cli": "^12.2.0"
   },
   "allowScripts": {
     "puppeteer@19.11.1": true
