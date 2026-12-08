@@ -142,3 +142,34 @@ it("rechaza reportes inválidos, autoreportes y usuarios inexistentes", async ()
   await postReport(alice, { userId: alice, reason: "spam" }).expect(400);
   await postReport(alice, { userId: randomUUID(), reason: "spam" }).expect(404);
 });
+
+it("lista los usuarios bloqueados por el usuario autenticado", async () => {
+  await request(app).get(path).expect(401);
+
+  const [alice, bob, carol] = await Promise.all([createUser(), createUser(), createUser()]);
+  await prisma.profile.create({
+    data: {
+      userId: bob,
+      alias: "BobTest",
+      gender: "M",
+      city: "Caracas",
+      lookingForGender: "ANY",
+      relationshipType: "SERIOUS",
+      bio: "Bio",
+    },
+  });
+
+  await postBlock(alice, bob).expect(204);
+  await postBlock(alice, carol).expect(204);
+
+  const res = await request(app)
+    .get(path)
+    .set("Authorization", `Bearer ${signAccessToken(alice)}`)
+    .expect(200);
+
+  expect(res.body.blocks).toHaveLength(2);
+  expect(res.body.blocks.map((b: { userId: string; alias: string }) => ({ userId: b.userId, alias: b.alias }))).toEqual([
+    { userId: carol, alias: "Cuenta sin perfil" },
+    { userId: bob, alias: "BobTest" },
+  ]);
+});

@@ -318,7 +318,9 @@ export function ExperienceProvider({
   const userIdRef = useRef<string | null>(null);
   const notifiedMatches = useRef(new Set<string>());
 
-  userIdRef.current = store.user?.id ?? null;
+  useEffect(() => {
+    userIdRef.current = store.user?.id ?? null;
+  }, [store.user?.id]);
 
   const removeToast = useCallback((id: number) => {
     setToasts(current => current.filter(t => t.id !== id));
@@ -510,18 +512,22 @@ export function ExperienceProvider({
 
     let mounted = true;
 
-    void refreshMatches().catch(error => {
-      if (mounted) {
-        notify(
-          'No se pudieron cargar los matches',
-          error instanceof Error ? error.message : undefined,
-          'warning',
-        );
-      }
-    });
+    void Promise.resolve()
+      .then(() => refreshMatches())
+      .catch(error => {
+        if (mounted) {
+          notify(
+            'No se pudieron cargar los matches',
+            error instanceof Error ? error.message : undefined,
+            'warning',
+          );
+        }
+      });
 
     if (store.user.onboardingComplete) {
-      void refreshDiscovery().catch(error => {
+      void Promise.resolve()
+        .then(() => refreshDiscovery())
+        .catch(error => {
         if (mounted) {
           notify(
             'No se pudieron cargar perfiles',

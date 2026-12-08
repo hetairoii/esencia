@@ -11,6 +11,6 @@
     "@mermaid-js/mermaid-cli": "^12.2.0"
   },
   "allowScripts": {
-    "puppeteer@19.11.1": true
+    "puppeteer@25.19.0": true
   }
 }

@@ -9,7 +9,29 @@ export function StatusPage() {
   const [ready, setReady] = useState<ReadyResponse | null>(null);
   const [error, setError] = useState('');
   const load = useCallback(() => { setStatus('loading'); setError(''); void getHealth().then(() => setStatus('ok')).catch((e: unknown) => { setStatus('down'); setError(e instanceof Error ? e.message : 'No se pudo conectar.'); }); void getReady().then(setReady).catch(() => setReady(null)); }, []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let active = true;
+    void getHealth()
+      .then(() => {
+        if (active) setStatus('ok');
+      })
+      .catch((e: unknown) => {
+        if (active) {
+          setStatus('down');
+          setError(e instanceof Error ? e.message : 'No se pudo conectar.');
+        }
+      });
+    void getReady()
+      .then(data => {
+        if (active) setReady(data);
+      })
+      .catch(() => {
+        if (active) setReady(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   return <div className="status-page min-h-[100vh] bg-[color:#f8f6f2]">
     <nav className="status-nav site-container mx-auto h-[93px] flex items-center justify-between">
       <Brand />

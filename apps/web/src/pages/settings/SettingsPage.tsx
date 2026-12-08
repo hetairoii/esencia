@@ -61,7 +61,7 @@ export function SettingsPage() {
 
   // Recuperar la lista al abrir Ajustes.
   useEffect(() => {
-    void loadBlockedAccounts();
+    void Promise.resolve().then(() => loadBlockedAccounts());
   }, [loadBlockedAccounts, user?.id]);
 
   const handleLogout = async () => {
